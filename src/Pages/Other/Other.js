@@ -36,6 +36,7 @@ import Pagination from "../../components/Pagination/Pagination";
 import logo from "../../Assets/Logo/logo-anokhi-home-green.png";
 import { ShieldAlert } from "lucide-react";
 import Loader from "../../components/Loader/Loader";
+import NiDelete from "../../icons/ni-delete";
 
 const ITEMS_PER_PAGE = 25;
 const Other = ({ mood, setAlert, data }) => {
@@ -248,6 +249,8 @@ const Other = ({ mood, setAlert, data }) => {
       .replace(/[^a-z0-9-]/g, "");
 
   // console.log(currentData, "item")
+  const canDeleteUser = (item) =>
+    mood === "admin" && item.role === "agent" && item.status === "approval";
 
   /* =====================================================
    EXPORT USERS
@@ -622,7 +625,7 @@ const Other = ({ mood, setAlert, data }) => {
           <h3>Not Allowed</h3>
           <p>You do not have permission to view this page.</p>
           <div className="modal-actions">
-          <button  onClick={() => navigate("/dashboard")}>Go to Dashboard</button>
+            <button onClick={() => navigate("/dashboard")}>Go to Dashboard</button>
           </div>
         </div>
       </div>
@@ -818,6 +821,18 @@ const Other = ({ mood, setAlert, data }) => {
                   >
                     <NiOpenEye />
                   </span>
+                  {canDeleteUser(item) && (
+                    <span
+                      title="Delete"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedDeleteUser(item);
+                        setDeleteOpen(true);
+                      }}
+                    >
+                      <NiDelete />
+                    </span>
+                  )}
 
                   {/* <span
                     onClick={(e) => {
@@ -1032,6 +1047,44 @@ const Other = ({ mood, setAlert, data }) => {
               } catch (error) {
                 console.log(error);
               }
+            }}
+          >
+            Yes
+          </button>
+
+          <button
+            className="btn-outline"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDeleteOpen(false);
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </DeleteModal>
+      <DeleteModal open={deleteOpen} onClose={() => setDeleteOpen(false)}>
+        <p>
+          Delete <strong>{selectedDeleteUser?.name}</strong>? This pending
+          associate will be removed permanently.
+        </p>
+        <div className="modal-actions">
+          <button
+            onClick={async (e) => {
+              e.stopPropagation();
+              try {
+                await dispatch(deleteUser(selectedDeleteUser._id)).unwrap();
+                setDeleteOpen(false);
+                setSelectedDeleteUser(null);
+                setAlert({ message: "User deleted successfully", status: "Success" });
+                dispatch(getUser());
+              } catch (error) {
+                setAlert({
+                  message: error?.msg || error?.message || "Failed to delete user",
+                  status: "Error",
+                });
+              }
+              setTimeout(() => setAlert(null), 3000);
             }}
           >
             Yes

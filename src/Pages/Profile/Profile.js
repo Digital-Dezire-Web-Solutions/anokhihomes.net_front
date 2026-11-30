@@ -62,13 +62,17 @@ const Profile = ({ mood, currentUser, setAlert, data }) => {
   //   if (!userData) return null;
 
   const isOwnProfile = userDetail?._id === userData?._id;
-  // console.log(isOwnProfile, "isOwnProfile");
+  const canEditAvatar = isOwnProfile || mood === "admin";
 
   const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 
+  const refreshProfile = () => {
+    dispatch(getUserById(userData._id));
+    if (isOwnProfile) dispatch(getAccountDetails());
+  };
+
   const handleAvatarChange = async (file) => {
     if (!file) return;
-    // Validate file size
     if (file.size > MAX_IMAGE_SIZE) {
       setAlert({
         message: "Image size should not exceed 10 MB",
@@ -81,30 +85,20 @@ const Profile = ({ mood, currentUser, setAlert, data }) => {
     try {
       setAvatarUploading(true);
       const upload = await uploadImage(file);
-      const result = await dispatch(
+      await dispatch(
         updateUser({
-          id: userDetail._id,
-          data: {
-            avatar: upload.url,
-          },
+          id: userData._id,
+          data: { avatar: upload.url },
         }),
       ).unwrap();
-      dispatch(getAccountDetails());
-      dispatch(getUserById(userDetail._id));
-      // userData.avatar = result.avatar;
-      setAlert({
-        message: "Profile photo updated",
-        status: "Success",
-      });
 
+      refreshProfile();
+
+      setAlert({ message: "Profile photo updated", status: "Success" });
       setTimeout(() => setAlert(null), 3000);
     } catch (err) {
       console.log(err);
-
-      setAlert({
-        message: "Failed to update profile photo",
-        status: "Error",
-      });
+      setAlert({ message: "Failed to update profile photo", status: "Error" });
       setTimeout(() => setAlert(null), 3000);
     } finally {
       setAvatarUploading(false);
@@ -113,30 +107,20 @@ const Profile = ({ mood, currentUser, setAlert, data }) => {
 
   const handleRemoveAvatar = async () => {
     try {
-      const result = await dispatch(
+      await dispatch(
         updateUser({
-          id: userDetail._id,
-          data: {
-            avatar: "",
-          },
+          id: userData._id,
+          data: { avatar: "" },
         }),
       ).unwrap();
-      dispatch(getAccountDetails());
-      dispatch(getUserById(userDetail._id));
 
-      setAlert({
-        message: "Profile photo removed",
-        status: "Success",
-      });
+      refreshProfile();
 
+      setAlert({ message: "Profile photo removed", status: "Success" });
       setTimeout(() => setAlert(null), 3000);
     } catch (err) {
       console.log(err);
-
-      setAlert({
-        message: "Failed to remove profile photo",
-        status: "Error",
-      });
+      setAlert({ message: "Failed to remove profile photo", status: "Error" });
       setTimeout(() => setAlert(null), 3000);
     }
   };
@@ -276,7 +260,7 @@ const Profile = ({ mood, currentUser, setAlert, data }) => {
         return (
           <>
             <h4>Welcome Letter & ID Card</h4>
-            <AgentDocuments userData={userData} setAlert={setAlert} data={data}/>
+            <AgentDocuments userData={userData} setAlert={setAlert} data={data} />
           </>
         );
 
@@ -364,7 +348,7 @@ const Profile = ({ mood, currentUser, setAlert, data }) => {
                     <NiUser />
                   </div>
                 )}
-                {isOwnProfile && (
+                {canEditAvatar && (
                   <div className="avatar-actions">
                     <label className="avatar-upload-btn">
                       {avatarUploading ? "Uploading..." : <NiEdit />}

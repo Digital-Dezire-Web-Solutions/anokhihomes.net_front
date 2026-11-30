@@ -75,6 +75,11 @@ const UserForm = ({
 
   const [aadhaarOtpVerified, setAadhaarOtpVerified] = useState(false);
 
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpSentTo, setOtpSentTo] = useState(""); // phone the OTP was sent to
+  const [resendTimer, setResendTimer] = useState(0);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -126,25 +131,71 @@ const UserForm = ({
   };
 
   /* ================= OTP ================= */
-  const verifyOtp = () => {
-    if (formData.emailOtp === "123456") {
-      setFormData((prev) => ({
-        ...prev,
-        isEmailVerified: true,
-      }));
-      setAlert({
-        message: "Email verified successfully",
-        status: "Success",
-      });
-    } else {
-      setAlert({
-        message: "Invalid OTP",
-        status: "Error",
-      });
+  const notify = (message, status) => {
+    setAlert({ message, status });
+    setTimeout(() => setAlert(null), 3000);
+  };
+
+  const sendOtp = async () => {
+    const phone = formData.phone.trim();
+
+    if (!/^\d{10}$/.test(phone)) {
+      notify("Enter a valid 10 digit phone number", "Error");
+      return false;
     }
-    setTimeout(() => {
-      setAlert(null);
-    }, 3000);
+
+    try {
+      setOtpSending(true);
+
+      const res = await fetch(`${Host}/api/auth/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const result = await res.json().catch(() => ({}));
+
+      if (!res.ok) throw new Error(result?.msg || "Failed to send OTP");
+
+      setOtpSentTo(phone);
+      setResendTimer(30);
+      setFormData((prev) => ({ ...prev, emailOtp: "", isEmailVerified: false }));
+      notify("OTP sent to your phone", "Success");
+      return true;
+    } catch (err) {
+      notify(err.message || "Failed to send OTP", "Error");
+      return false;
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    const phone = formData.phone.trim();
+
+    if (!/^\d{6}$/.test(formData.emailOtp)) {
+      notify("Enter the 6 digit OTP", "Error");
+      return;
+    }
+
+    try {
+      setOtpVerifying(true);
+
+      const res = await fetch(`${Host}/api/auth/verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, otp: formData.emailOtp }),
+      });
+      const result = await res.json().catch(() => ({}));
+
+      if (!res.ok) throw new Error(result?.msg || "Invalid OTP");
+
+      setFormData((prev) => ({ ...prev, isEmailVerified: true }));
+      notify("Phone number verified successfully", "Success");
+    } catch (err) {
+      notify(err.message || "Invalid OTP", "Error");
+    } finally {
+      setOtpVerifying(false);
+    }
   };
 
   const handleFileUpload = (field, file) => {
@@ -528,6 +579,8 @@ const UserForm = ({
       });
 
       setAcceptedTerms(false);
+      setOtpSentTo("");
+      setResendTimer(0);
       setHasScrolledToBottom(false);
       onClose?.();
     } catch (err) {
@@ -538,66 +591,81 @@ const UserForm = ({
   };
 
   useEffect(() => {
-  const checkEmail = async () => {
-    const email = formData.email.trim();
-    if (!email.includes("@") || !email.endsWith(".com")) {
-      setEmailStatus(null);
-      return;
+    const checkEmail = async () => {
+      const email = formData.email.trim();
+      if (!email.includes("@") || !email.endsWith(".com")) {
+        setEmailStatus(null);
+        return;
+      }
+      if (!currentRole) {
+        setEmailStatus(null);
+        return;
+      }
+      try {
+        setCheckingEmail(true);
+        const res = await fetch(
+          `${Host}/api/auth/check-email/${encodeURIComponent(email)}?role=${currentRole}`,
+        );
+        const data = await res.json();
+        setEmailStatus(data);
+      } catch (err) {
+        console.log(err);
+      } finally {
+        setCheckingEmail(false);
+      }
+    };
+
+    const timer = setTimeout(checkEmail, 500);
+
+    return () => clearTimeout(timer);
+  }, [formData.email, currentRole]);
+
+  useEffect(() => {
+    const checkPhone = async () => {
+      const phone = formData.phone.trim();
+
+      if (phone.length !== 10) {
+        setPhoneStatus(null);
+        return;
+      }
+      if (!currentRole) {
+        setPhoneStatus(null);
+        return;
+      }
+
+      try {
+        setCheckingPhone(true);
+        const res = await fetch(
+          `${Host}/api/auth/check-phone/${phone}?role=${currentRole}`,
+        );
+        const data = await res.json();
+        setPhoneStatus(data);
+      } catch (err) {
+        console.log(err);
+      } finally {
+        setCheckingPhone(false);
+      }
+    };
+
+    const timer = setTimeout(checkPhone, 500);
+
+    return () => clearTimeout(timer);
+  }, [formData.phone, currentRole]);
+
+  // resend countdown
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const t = setTimeout(() => setResendTimer((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendTimer]);
+
+  // if the phone number is edited after verifying, verification is void
+  useEffect(() => {
+    if (formData.isEmailVerified && formData.phone !== otpSentTo) {
+      setFormData((prev) => ({ ...prev, isEmailVerified: false, emailOtp: "" }));
     }
-    if (!currentRole) {
-      setEmailStatus(null);
-      return;
-    }
-    try {
-      setCheckingEmail(true);
-      const res = await fetch(
-        `${Host}/api/auth/check-email/${encodeURIComponent(email)}?role=${currentRole}`,
-      );
-      const data = await res.json();
-      setEmailStatus(data);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setCheckingEmail(false);
-    }
-  };
+  }, [formData.phone]);
 
-  const timer = setTimeout(checkEmail, 500);
-
-  return () => clearTimeout(timer);
-}, [formData.email, currentRole]);
-
-useEffect(() => {
-  const checkPhone = async () => {
-    const phone = formData.phone.trim();
-
-    if (phone.length !== 10) {
-      setPhoneStatus(null);
-      return;
-    }
-    if (!currentRole) {
-      setPhoneStatus(null);
-      return;
-    }
-
-    try {
-      setCheckingPhone(true);
-      const res = await fetch(
-        `${Host}/api/auth/check-phone/${phone}?role=${currentRole}`,
-      );
-      const data = await res.json();
-      setPhoneStatus(data);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setCheckingPhone(false);
-    }
-  };
-
-  const timer = setTimeout(checkPhone, 500);
-
-  return () => clearTimeout(timer);
-}, [formData.phone, currentRole]);
 
   const openPanModal = () => {
     setPanVerifyData({
@@ -628,6 +696,7 @@ useEffect(() => {
     })
     navigate("/")
   }
+
   return (
     <>
       <div>
@@ -687,10 +756,16 @@ useEffect(() => {
             onSubmit={(e) => {
               e.preventDefault();
 
+              // if (currentRole === "user") {
+              //   handleFinish(e);
+              // } else {
+              //   setStep(2);
+              // }
               if (currentRole === "user") {
                 handleFinish(e);
               } else {
                 setStep(2);
+                if (otpSentTo !== formData.phone) sendOtp(); // don't resend if already sent to this number
               }
             }}
           >
@@ -1073,7 +1148,64 @@ useEffect(() => {
 
             {/* ================= EMAIL OTP ================= */}
 
-            <p className="email-otp-messge">Check your email for OTP</p>
+            {/* ================= PHONE OTP ================= */}
+
+            <p className="email-otp-messge">
+              {otpSentTo
+                ? `OTP sent to +91 ${otpSentTo}`
+                : otpSending
+                  ? "Sending OTP..."
+                  : "OTP not sent yet"}
+            </p>
+
+            <div className="otp-box">
+              <input
+                placeholder="Enter OTP"
+                maxLength={6}
+                inputMode="numeric"
+                value={formData.emailOtp}
+                disabled={formData.isEmailVerified}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    emailOtp: e.target.value.replace(/\D/g, ""),
+                  })
+                }
+              />
+
+              <button
+                className={`${formData.isEmailVerified ? "verified" : ""}`}
+                type="button"
+                onClick={verifyOtp}
+                disabled={
+                  formData.isEmailVerified || otpVerifying || formData.emailOtp.length !== 6
+                }
+              >
+                {formData.isEmailVerified
+                  ? "Verified"
+                  : otpVerifying
+                    ? "Verifying..."
+                    : "Verify"}
+              </button>
+            </div>
+
+            {!formData.isEmailVerified && (
+              <p
+                className="email-otp-messge"
+                style={{
+                  color: resendTimer > 0 || otpSending ? "#888" : "red",
+                  cursor: resendTimer > 0 || otpSending ? "not-allowed" : "pointer",
+                }}
+                onClick={() => {
+                  if (resendTimer > 0 || otpSending) return;
+                  sendOtp();
+                }}
+              >
+                {resendTimer > 0 ? `Resend OTP in ${resendTimer}s` : "Resend OTP"}
+              </p>
+            )}
+
+            {/* <p className="email-otp-messge">Check your email for OTP</p>
 
             <div className="otp-box">
               <input
@@ -1108,7 +1240,7 @@ useEffect(() => {
               >
                 Resend OTP
               </p>
-            )}
+            )} */}
 
             {/* ================= BUTTONS ================= */}
 

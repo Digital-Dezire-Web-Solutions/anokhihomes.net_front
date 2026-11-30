@@ -1,63 +1,48 @@
 import React, { useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
+import { FaPhone, FaGlobe, FaEnvelope } from "react-icons/fa6";
 import formatDate from "../DateFormate/DateFormate";
 import logoLeft from "../../Assets/Logo/ah-logo.png";
-import logoRight from "../../Assets/Logo/pah-logo.png";
 import "./AgentDocuments.css";
-import receptFooter from "../../Assets/Logo/Payout-reciept-footer.jpg";
-import receptCorner from "../../Assets/Logo/Payout-reciept-head-LeftandRight.png";
-import {
-  CertifiedMedal,
-  CardFooter,
-  IconId,
-  IconPhone,
-  IconCalendar,
-} from "./DocArt";
-import { FaLocationDot } from "react-icons/fa6";
 
-// ✏️ EDIT THESE: company details printed on the letter and the card back
+// ✏️ Put the uploaded design files in  src/Assets/Documents/  with these names
+import letterBg from "../../Assets/Documents/welcome-letter-bg.jpg";
+import certBg from "../../Assets/Documents/certificate-bg.jpg";
+import cardFront from "../../Assets/Documents/idcard-front.png";
+import cardBack from "../../Assets/Documents/idcard-back.png";
+import thankYou from "../../Assets/Documents/WelcomeLetter-thankyou.png";
+import signRanjeet from "../../Assets/Documents/directors-ranjeetkumar.png";
+import signDilshad from "../../Assets/Documents/directors-dilshadkareem.png";
+
 const COMPANY = {
   name: "Anokhi Homes Pvt. Ltd.",
-  address: "Patna, Bihar - 800001",
-  //   phone: "+91 00000 00000",
-  email: "anokhihomesprivetlimted@gmail.com",
+  email: "anokhihomesprivetlimited@gmail.com",
   website: "www.anokhihomes.net",
-  signatory: "Authorised Signatory",
 };
+
+// card is drawn at 360 x 612 px (same ratio as the background art, 962 x 1635)
+const CARD_W_MM = 54;
+const CARD_H_MM = +((CARD_W_MM * 1635) / 962).toFixed(1); // 91.8
 
 // cache-buster so the avatar is re-fetched with CORS headers (needed for PDF capture)
 const corsUrl = (url) =>
   url ? `${url}${url.includes("?") ? "&" : "?"}cb=1` : "";
 
 const toCanvas = (el) =>
-  html2canvas(el, { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+  html2canvas(el, { scale: 2.5, useCORS: true, backgroundColor: "#ffffff" });
 
-// ✏️ Add your Patliputra logo file, then uncomment the import and set it below
-const PATLIPUTRA_LOGO = logoRight; // replace with: patliputraLogo
-
-const iso = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-// last completed 16th -> 15th cycle
-const defaultPeriod = () => {
-  const t = new Date();
-  let end = new Date(t.getFullYear(), t.getMonth(), 15);
-  if (end > t) end = new Date(t.getFullYear(), t.getMonth() - 1, 15);
-  const start = new Date(end.getFullYear(), end.getMonth() - 1, 16);
-  return { from: iso(start), to: iso(end) };
-};
-
-const dmy = (s) => (s ? s.split("-").reverse().join("-") : "");
+const toJpeg = (canvas) => canvas.toDataURL("image/jpeg", 0.92);
 
 const isRNWebView = () =>
   typeof window !== "undefined" && !!window.ReactNativeWebView;
 
-const sendToApp = (pdf, fileName) => {
-  const dataUri = pdf.output("datauristring"); // data:application/pdf;filename=...;base64,XXXX
+// type: "DOWNLOAD_PDF" (save / share) or "PRINT_PDF" (native print dialog)
+const sendToApp = (pdf, fileName, type = "DOWNLOAD_PDF") => {
+  const dataUri = pdf.output("datauristring");
   const base64 = dataUri.split("base64,")[1];
   window.ReactNativeWebView.postMessage(
-    JSON.stringify({ type: "DOWNLOAD_PDF", fileName, base64 }),
+    JSON.stringify({ type, fileName, base64 }),
   );
 };
 
@@ -68,7 +53,6 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
   const frontRef = useRef(null);
   const backRef = useRef(null);
   const certRef = useRef(null);
-  const [period, setPeriod] = useState(defaultPeriod);
   const isApproved = userData?.status === "active";
 
   if (userData?.role !== "agent") return null;
@@ -89,13 +73,16 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
     .join("")
     .toUpperCase();
 
-  // one source of truth for what goes on the page (used by both PDF and print)
+  const designation = userData.designation || "Sales Executive";
+  const name = userData.name || "";
+
+  /* ---------- one source of truth for PDF and print ---------- */
   const getLayout = async () => {
     if (doc === "certificate") {
       const c = await toCanvas(certRef.current);
       return {
         orientation: "landscape",
-        items: [{ src: c.toDataURL("image/png"), x: 0, y: 0, w: 297, h: 210 }],
+        items: [{ src: toJpeg(c), x: 0, y: 0, w: 297, h: 210 }],
       };
     }
 
@@ -103,14 +90,14 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
       const c = await toCanvas(letterRef.current);
       return {
         orientation: "portrait",
-        items: [{ src: c.toDataURL("image/png"), x: 0, y: 0, w: 210, h: 297 }],
+        items: [{ src: toJpeg(c), x: 0, y: 0, w: 210, h: 297 }],
       };
     }
 
     const front = await toCanvas(frontRef.current);
     const back = await toCanvas(backRef.current);
-    const w = 54;
-    const h = 85.6;
+    const w = CARD_W_MM;
+    const h = CARD_H_MM;
     const gap = 10;
     const x1 = (210 - (w * 2 + gap)) / 2;
     const y = 30;
@@ -118,8 +105,8 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
     return {
       orientation: "portrait",
       items: [
-        { src: front.toDataURL("image/png"), x: x1, y, w, h },
-        { src: back.toDataURL("image/png"), x: x1 + w + gap, y, w, h },
+        { src: toJpeg(front), x: x1, y, w, h },
+        { src: toJpeg(back), x: x1 + w + gap, y, w, h },
       ],
     };
   };
@@ -131,7 +118,9 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
       format: "a4",
       orientation: layout.orientation,
     });
-    layout.items.forEach((i) => pdf.addImage(i.src, "PNG", i.x, i.y, i.w, i.h));
+    layout.items.forEach((i) =>
+      pdf.addImage(i.src, "JPEG", i.x, i.y, i.w, i.h),
+    );
     return pdf;
   };
 
@@ -165,7 +154,6 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
 
       const cleanup = () => setTimeout(() => iframe.remove(), 1000);
 
-      // wait until every image has loaded, then print
       Promise.all(
         Array.from(d.images).map((img) =>
           img.complete
@@ -178,7 +166,7 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
       ).then(() => {
         const w = iframe.contentWindow;
         w.onafterprint = cleanup;
-        setTimeout(cleanup, 120000); // fallback if the browser never fires afterprint
+        setTimeout(cleanup, 120000);
         w.focus();
         w.print();
         resolve();
@@ -213,8 +201,13 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
   const handlePrint = async () => {
     try {
       setBusy(true);
-      const layout = await getLayout();
-      await printInPlace(layout, fileName);
+      if (isRNWebView()) {
+        const pdf = await buildPdf();
+        sendToApp(pdf, fileName, "PRINT_PDF");
+      } else {
+        const layout = await getLayout();
+        await printInPlace(layout, fileName);
+      }
     } catch (err) {
       console.log(err);
       setAlert?.({ message: "Failed to print", status: "Error" });
@@ -225,7 +218,11 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
   };
 
   const avatar = corsUrl(userData.avatar);
-  console.log(userData, "userData");
+
+  // shrink the big certificate name for long names
+  const certNameSize = name.length > 22 ? 34 : name.length > 16 ? 44 : 58;
+  // shrink the card name for long names
+  const cardNameSize = name.length > 22 ? 13 : name.length > 16 ? 16 : 20;
 
   return (
     <div className="ad-wrap">
@@ -263,58 +260,23 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
           </button>
         </div>
       </div>
-      {/* {doc === "certificate" && (
-        <div className="ad-period">
-          <label>
-            Cycle from
-            <input
-              type="date"
-              value={period.from}
-              onChange={(e) => setPeriod({ ...period, from: e.target.value })}
-            />
-          </label>
-          <label>
-            to
-            <input
-              type="date"
-              value={period.to}
-              onChange={(e) => setPeriod({ ...period, to: e.target.value })}
-            />
-          </label>
-        </div>
-      )} */}
+
       <div className="ad-preview">
         {/* ================= WELCOME LETTER ================= */}
         {doc === "letter" && (
-          <div className="wl" ref={letterRef}>
-            <img className="wm wl-wm" src={logoLeft} alt="" />
-            <img className="wl-corner l" src={receptCorner} alt="" />
-            <img className="wl-corner r" src={receptCorner} alt="" />
+          <div className="dl" ref={letterRef}>
+            <img className="dl-bg" src={letterBg} alt="" />
+            <img className="dl-wm" src={logoLeft} alt="" />
 
-            <div className="wl-head">
-              <img className="wl-logo" src={logoLeft} alt="" />
-              <div className="wl-title">
-                <h2>ANOKHI HOMES PRIVATE LIMITED &amp;</h2>
-                <h2>PATLIPUTRA ANOKHI HOMES PRIVATE LIMITED</h2>
-                <div className="wl-badge">WELCOME LETTER</div>
-              </div>
-              <img className="wl-logo" src={logoRight} alt="" />
+            <div className="dl-title">
+              <h2>ANOKHI HOMES PRIVATE LIMITED &amp;</h2>
+              <h2>PATLIPUTRA ANOKHI HOMES PRIVATE LIMITED</h2>
             </div>
+            <div className="dl-badge">WELCOME LETTER</div>
 
-            <div className="wl-body">
-              {/* <div className="wl-meta">
-                <span>Ref: {userData.referralId}</span>
-                <span>Date: {formatDate(userData.createdAt)}</span>
-              </div> */}
-
-              <p className="wl-to">
-                {/* <strong>To,</strong> */}
-                <br />
-                <span
-                  style={{ textTransform: "capitalize", fontWeight: "600" }}
-                >
-                  {userData.name}
-                </span>
+            <div className="dl-body">
+              <p className="dl-to">
+                <strong style={{ textTransform: "capitalize" }}>{name}</strong>
                 {userData.address && (
                   <>
                     <br />
@@ -322,12 +284,12 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
                   </>
                 )}
                 <br />
-                Phone: {userData.phone}
+                PHONE: {userData.phone}
               </p>
 
-              <p className="wl-subject">Subject: Welcome to {COMPANY.name}</p>
+              <p className="dl-subject">Subject: Welcome to {COMPANY.name}</p>
 
-              <p>Dear {userData.name},</p>
+              <p>Dear {name},</p>
 
               <p>
                 We are delighted to welcome you to the {COMPANY.name} family.
@@ -338,13 +300,11 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
 
               <p>Your associate details are as follows:</p>
 
-              <table className="wl-table">
+              <table className="dl-table">
                 <tbody>
                   <tr>
                     <td>Associate Name</td>
-                    <td style={{ textTransform: "capitalize" }}>
-                      {userData.name}
-                    </td>
+                    <td style={{ textTransform: "capitalize" }}>{name}</td>
                   </tr>
                   <tr>
                     <td>Associate ID</td>
@@ -352,7 +312,7 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
                   </tr>
                   <tr>
                     <td>Designation</td>
-                    <td>{userData.designation || "Sales Executive"}</td>
+                    <td>{designation}</td>
                   </tr>
                   <tr>
                     <td>Registered Phone</td>
@@ -370,49 +330,43 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
               </table>
 
               <p>
-                Please keep your Associate ID safe. You will need it to share referrals, track your team and follow up on your bookings. You can log in to your dashboard at any time to view your leads, site visits, bookings and earnings.
+                Please keep your Associate ID safe. You will need it to share
+                referrals, track your team and follow up on your bookings. You
+                can log in to your dashboard at any time to view your leads,
+                site visits, bookings and earnings.
               </p>
 
-              <p>
+              <p className="dl-small">
                 We expect you to represent {COMPANY.name} with honesty and
                 professionalism in every dealing with customers. We look forward
-                to a successful journey together and wish you the very best.
+                to a successful journey together and wish you all the best.
               </p>
-
-              <div className="wl-sign">
-                <p>Warm regards,</p>
-                <i />
-                <strong>{COMPANY.signatory}</strong>
-                <br />
-                {COMPANY.name}
-              </div>
             </div>
 
-            <div className="wl-contact">
-              <div className="wl-offices">
-                {/* {OFFICES.filter((o) => o.address).map((o) => (
-                  <div className="wl-office" key={o.title}>
-                    <b>{o.title}</b>
-                    <span>{o.address}</span>
-                  </div>
-                ))} */}
-                {data?.contact?.address?.map((item) => (
-                  <div className="wl-office" key={item.title}>
-                    {/* <FaLocationDot /> */}
-                    <b>{item?.title}</b>
-                    {" - "}
-                    <span style={{ fontWeight: "400" }}>{item?.content}</span>
-                  </div>
-                ))}
-              </div>
+            {/* signatures + thank you */}
+            <div className="dl-sign dl-sign-l">
+              <img src={signRanjeet} alt="" />
+              <i />
+              <strong>Authorised Signatory</strong>
+              <span>Anokhi Homes Pvt. Ltd.</span>
+            </div>
+            <img className="dl-thanks" src={thankYou} alt="" />
+            <div className="dl-sign dl-sign-r">
+              <img src={signDilshad} alt="" />
+              <i />
+              <strong>Authorised Signatory</strong>
+              <span>Patliputra Anokhi Homes Pvt. Ltd.</span>
+            </div>
 
-              <div>
+            <div className="dl-contact">
+              {data?.contact?.address?.map((item) => (
+                <div key={item.title}>
+                  <b>{item?.title}</b> - {item?.content}
+                </div>
+              ))}
+              <div className="dl-web">
                 {COMPANY.website} | {COMPANY.email}
               </div>
-            </div>
-
-            <div className="wl-foot">
-              <img src={receptFooter} alt="" />
             </div>
           </div>
         )}
@@ -421,173 +375,94 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
         {doc === "card" && (
           <div className="ad-cards">
             {/* ---------- FRONT ---------- */}
-            <div className="idc" ref={frontRef}>
-              <img className="wm idc-wm" src={logoLeft} alt="" />
-              <img className="idc-corner l" src={receptCorner} alt="" />
-              <img className="idc-corner r" src={receptCorner} alt="" />
-              <div className="idc-slot" />
+            <div className="dc" ref={frontRef}>
+              <img className="dc-bg" src={cardFront} alt="" />
 
-              <img className="idc-logo" src={logoLeft} alt="" />
-              <div className="idc-title">ASSOCIATE IDENTITY CARD</div>
-
-              <div className="idc-photo-wrap">
+              <div className="dc-photo">
                 {avatar ? (
-                  <img
-                    src={avatar}
-                    alt=""
-                    crossOrigin="anonymous"
-                    className="idc-photo"
-                  />
+                  <img src={avatar} alt="" crossOrigin="anonymous" />
                 ) : (
-                  <div className="idc-photo-empty">{initials}</div>
+                  <div className="dc-initials">{initials}</div>
                 )}
               </div>
-              <div
-                className="idc-name"
-                style={{
-                  fontSize: (userData.name || "").length > 18 ? 19 : 24,
-                }}
-              >
-                {userData.name}
-              </div>
-              <div className="idc-desig">
-                {userData.designation || "Sales Executive"}
+
+              <div className="dc-name" style={{ fontSize: cardNameSize }}>
+                {name}
               </div>
 
-              <div className="idc-details">
-                <div className="idc-row">
-                  <IconId />
-                  <b>ID</b>
-                  <em>:</em>
-                  <span>{userData.referralId}</span>
-                </div>
-                <div className="idc-row">
-                  <IconPhone />
-                  <b>Phone</b>
-                  <em>:</em>
-                  <span>{userData.phone}</span>
-                </div>
-                <div className="idc-row">
-                  <IconCalendar />
-                  <b>Joined</b>
-                  <em>:</em>
-                  <span>{formatDate(userData.createdAt)}</span>
-                </div>
+              <div className="dc-role">
+                <span>{designation}</span>
+              </div>
+              <div className="dc-refid">
+                <span>ID- {userData.referralId}</span>
               </div>
 
-              <CardFooter text="ANOKHI HOMES PRIVATE LIMITED" />
+              <div className="dc-sign">
+                <img src={signRanjeet} alt="" />
+                <small>CMD Signature</small>
+              </div>
+
+              <div className="dc-phone">
+                {/* <i>
+                  <FaPhone />
+                </i> */}
+                {userData.phone}
+              </div>
             </div>
 
             {/* ---------- BACK ---------- */}
-            <div className="idc" ref={backRef}>
-              <img className="wm idc-wm" src={logoRight} alt="" />
-              <img className="idc-corner l" src={receptCorner} alt="" />
-              <img className="idc-corner r" src={receptCorner} alt="" />
-              <div className="idc-slot" />
-
-              <img className="idc-logo" src={logoRight} alt="" />
-              <div className="idc-title">TERMS &amp; CONTACT</div>
-
-              <div className="idc-back-body">
-                <p>
-                  <b>Email:</b> {userData.email}
-                </p>
-                {userData.address && (
-                  <p>
-                    <b>Address:</b> {userData.address}
-                  </p>
-                )}
-                <p className="idc-terms">
-                  This card is the property of {COMPANY.name} and must be
-                  produced on demand. If found, please return it to the office
-                  below.
-                </p>
-                <p>{COMPANY.address}</p>
-                <p>{COMPANY.website}</p>
+            <div className="dc" ref={backRef}>
+              <img className="dc-bg" src={cardBack} alt="" />
+              <div className="dc-contact">
+                <span>
+                  <FaGlobe /> {COMPANY.website}
+                </span>
+                <span>
+                  <FaEnvelope /> {COMPANY.email}
+                </span>
               </div>
-
-              <div className="idc-back-sign">{COMPANY.signatory}</div>
-
-              <CardFooter text={COMPANY.website} />
             </div>
           </div>
         )}
+
         {/* ================= ASSOCIATE CERTIFICATE ================= */}
         {doc === "certificate" && (
-          <div className="ac-cert" ref={certRef}>
-            <img className="wm ac-wm" src={logoLeft} alt="" />
-            <div className="ac-corner ac-tl">
-              <img className="corner l" src={receptCorner} alt="" />
-            </div>
-            <div className="ac-corner ac-tr">
-              <img className="corner r" src={receptCorner} alt="" />
-            </div>
+          <div className="dcert" ref={certRef}>
+            <img className="dcert-bg" src={certBg} alt="" />
+            <img className="dcert-wm" src={logoLeft} alt="" />
 
-            <div className="ac-seal ac-seal-l">
-              <img src={logoLeft} alt="" />
-            </div>
-            <div className="ac-seal ac-seal-r">
-              <img src={PATLIPUTRA_LOGO} alt="" />
-            </div>
-
-            <div className="ac-main">
+            <div className="dcert-title">
               <h2>ANOKHI HOMES PRIVATE LIMITED &amp;</h2>
               <h2>PATLIPUTRA ANOKHI HOMES PRIVATE LIMITED</h2>
-
-              <div className="ac-badge">ASSOCIATE CERTIFICATE</div>
-
-              <div className="ac-certify">
-                <i />
-                <span>This is to Certify that</span>
-                <i />
-              </div>
-
-              <div className="ac-name">{userData.name}</div>
-
-              <div className="ac-pill">
-                Associate ID : {userData.referralId}
-              </div>
-
-              <p className="ac-text">
-                is a registered Associate of Anokhi Homes Private Limited &amp;
-                Patliputra Anokhi Homes Private Limited.
-                {/* <br />
-                and has successfully completed the performance cycle. */}
-              </p>
-
-              <p className="ac-thanks">
-                We appreciate your contribution, commitment and valuable
-                association
-                <br />
-                in the growth of our organization.
-              </p>
             </div>
 
-            {/* signatures + medal on one row, so they always line up */}
-            <div className="ac-foot">
-              <div className="ac-sign">
-                <i />
-                <span>
-                  CMD / Managing Authority
-                  <br />
-                  (Anokhi Homes Pvt. Ltd.)
-                </span>
-              </div>
+            <div className="dcert-badge">ASSOCIATE CERTIFICATE</div>
 
-              <CertifiedMedal width={96} />
-              <div className="ac-sign">
-                <i />
-                <span>
-                  CMD / Managing Authority
-                  <br />
-                  (Patliputra Anokhi Homes Pvt. Ltd.)
-                </span>
-              </div>
+            <div className="dcert-certify">
+              <i />
+              <span>This is to Certify that</span>
+              <i />
             </div>
 
-            <div className="ac-bottom">
-              <img className="ac-city" src={receptFooter} alt="" />
+            <div className="dcert-name" style={{ fontSize: certNameSize }}>
+              {name}
             </div>
+
+            <div className="dcert-pill">
+              Associate ID : {userData.referralId}
+            </div>
+
+            <p className="dcert-text">
+              is a registered Associate of Anokhi Homes Private Limited &amp;
+              Patliputra Anokhi Homes Private Limited.
+            </p>
+
+            <p className="dcert-thanks">
+              We appreciate your contribution, commitment and valuable
+              association
+              <br />
+              in the growth of our organization.
+            </p>
           </div>
         )}
       </div>
@@ -596,7 +471,7 @@ const AgentDocuments = ({ userData, setAlert, data }) => {
         {doc === "letter"
           ? "Prints on one A4 page."
           : doc === "card"
-            ? "Prints at real card size (54 × 85.6 mm), front and back on one A4 sheet. Cut along the edges."
+            ? `Prints at real card size (${CARD_W_MM} × ${CARD_H_MM} mm), front and back on one A4 sheet. Cut along the edges.`
             : "Prints on one landscape A4 page. Choose 'Landscape' if your printer asks."}
       </p>
     </div>

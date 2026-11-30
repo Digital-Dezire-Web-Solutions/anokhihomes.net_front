@@ -1,544 +1,565 @@
-.ad-locked { padding: 24px; text-align: center; color: #9f9f9f; }
-/* ---------- WATERMARK (all documents) ---------- */
-.wm {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  object-fit: contain;
-  opacity: 0.07;          /* raise to 0.1 for a stronger watermark */
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
-}
-.wl-wm  { width: 700px; }   /* letter */
-.idc-wm { width: 300px; }   /* ID card front and back */
-.ac-wm  { width: 550px; }   /* certificate */
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap");
 
-/* let the watermark show through the filled boxes */
-.wl-table td:first-child { background: rgba(255, 250, 240, 0.6); }
-.idc-details { background: rgba(255, 250, 240, 0.7); }
+/* ============================================================
+   TOOLBAR + PREVIEW WRAPPER
+   ============================================================ */
+.ad-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ad-locked {
+  padding: 24px;
+  text-align: center;
+}
 
 .ad-toolbar {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 14px;
-}
-.ad-tabs, .ad-actions { display: flex; gap: 8px; }
-.ad-tabs button,
-.ad-actions button {
-  padding: 8px 14px;
-  border: 1px solid #d6d3c8;
-  background: transparent;
-  border-radius: 20px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.ad-tabs button.active,
-.ad-actions button {
-  background: var(--mood-color);
-  color: #fff;
-  border-color: var(--mood-color);
-}
-.ad-actions button:disabled { opacity: 0.6; cursor: not-allowed; }
-
-.ad-preview {
-  overflow: auto;
-  background: #ecebe6;
-  padding: 16px;
-  border-radius: 12px;
-}
-.ad-hint { font-size: 12px; color: #9f9f9f; margin-top: 8px; }
-
-/* ---------- LETTER (A4 = 794 x 1123 px) ---------- */
-/* ---------- WELCOME LETTER (A4 portrait = 794 x 1123 px) ---------- */
-.wl {
-  width: 794px;
-  height: 1123px;
-  margin: 0 auto;
-  position: relative;
-  overflow: hidden;
-  background: #fff;
-  font-family: Arial, Helvetica, sans-serif;
-  color: #222;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-}
-
-/* corner art */
-.wl-corner { position: absolute; top: 0; width: 130px; height: auto; }
-.wl-corner.l { left: 0; }
-.wl-corner.r { right: 0; transform: scaleX(-1); }
-
-/* header: logo - title - logo */
-.wl-head {
-  position: absolute;
-  top: 38px;
-  left: 92px;
-  right: 92px;
-  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-}
-.wl-logo { width: 84px; height: 84px; object-fit: contain; flex-shrink: 0; }
-.wl-title { flex: 1; text-align: center; color: #0b4a22; }
-.wl-title h2 {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.35;
-  font-weight: 800;
-}
-.wl-badge {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 5px 30px;
-  background: #0b4a22;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  border: 2px solid #d4af37;
-  border-radius: 10px;
 }
 
-/* body text area (sits between header and footer art) */
-.wl-body {
-  position: absolute;
-  top: 160px;
-  left: 70px;
-  right: 70px;
-  bottom: 170px;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: #222;
-}
-.wl-body p { margin: 0 0 11px; text-align: justify; }
-
-.wl-meta {
+.ad-tabs,
+.ad-actions {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #0b4a22;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.wl-to { text-align: left !important; line-height: 1.5; }
-
-.wl-subject {
-  font-weight: 800;
-  color: #0b4a22;
-  text-decoration: underline;
-  text-align: left !important;
-}
-
-/* details table */
-.wl-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 4px 0 14px;
-  font-size: 13px;
-}
-.wl-table td {
-  padding: 6px 10px;
-  border: 1px solid #e2c56b;
-  vertical-align: middle;
-}
-.wl-table td:first-child {
-  width: 38%;
-  font-weight: 700;
-  color: #0b4a22;
-  background: #fffaf0;
-}
-
-/* signature */
-.wl-sign { margin-top: 16px; }
-.wl-sign p { margin: 0 0 4px; text-align: left; }
-.wl-sign i {
-  display: block;
-  width: 170px;
-  height: 2px;
-  margin: 34px 0 6px;
-  background: #d4af37;
-}
-.wl-sign strong { color: #0b4a22; }
-
-/* website | email line above the footer art */
-.wl-contact {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 128px;
-  text-align: center;
-  font-size: 12px;
+.ad-tabs button,
+.ad-actions button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #5d0a0a;
+  background: #fff;
+  color: #5d0a0a;
   font-weight: 600;
-  color: #0b4a22;
-  letter-spacing: 0.3px;
+  cursor: pointer;
 }
 
-/* footer art */
-.wl-foot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 120px;
-}
-.wl-foot img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.ad-tabs button.active,
+.ad-actions button:last-child {
+  background: #5d0a0a;
+  color: #fff;
 }
 
-/* ---------- ID CARD, portrait CR80 (54 x 85.6 mm) ---------- */
-.ad-cards { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+.ad-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 
-.idc {
-  width: 340px;
-  height: 539px;
+/* pages are fixed-size so the PDF is identical on every screen;
+   narrow screens scroll sideways instead of re-flowing */
+.ad-preview {
+  display: flex;
+  /* justify-content: center; */
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.ad-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.ad-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+}
+
+/* shared */
+.dl,
+.dc,
+.dcert {
   position: relative;
+  flex-shrink: 0;
   overflow: hidden;
   background: #fff;
-  border-radius: 20px;
-  border: 1px solid #ddd;
-  font-family: Arial, Helvetica, sans-serif;
-  color: #0b4a22;
-  box-sizing: border-box;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-}
-
-.idc-corner { position: absolute; top: 0; width: 100px; height: auto; }
-.idc-corner.l { left: 0; }
-.idc-corner.r { right: 0; transform: scaleX(-1); }
-
-.idc-slot {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 64px;
-  height: 13px;
-  border-radius: 10px;
-  background: #e7e7e7;
-  border: 1px solid #cfcfcf;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-.idc-logo {
-  position: absolute;
-  top: 35px;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 70px;
-  width: auto;
-}
-
-.idc-title {
-  position: absolute;
-  top: 110px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 290px;
-  height: 32px;
-  line-height: 28px;
-  text-align: center;
-  background: #0b4a22;
-  color: #fff;
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  border: 2px solid #d4af37;
-  border-radius: 18px;
+  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  color: #5d0a0a;
   box-sizing: border-box;
 }
 
-.idc-photo-wrap {
-  position: absolute;
-  top: 150px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 120px;
-  height: 140px;
-  padding: 3px;
-  background: #0b4a22;
-  border: 3px solid #d4af37;
-  border-radius: 14px;
+.dl *,
+.dc *,
+.dcert * {
   box-sizing: border-box;
 }
-.idc-photo {
+
+.dl-bg,
+.dc-bg,
+.dcert-bg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 9px;
   display: block;
 }
-.idc-photo-empty {
+
+/* ============================================================
+   WELCOME LETTER  —  A4 portrait, 794 x 1123 px
+   ============================================================ */
+.dl {
+  width: 794px;
+  height: 1123px;
+}
+
+.dl-wm {
+  position: absolute;
+  left: 97px;
+  top: 300px;
+  width: 600px;
+  opacity: 0.1;
+}
+
+.dl-title {
+  position: absolute;
+  top: 103px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+.dl-title h2 {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 22px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  white-space: nowrap;
+  color: #5d0a0a;
+}
+
+.dl-badge {
+  position: absolute;
+  top: 178px;
+  left: 219px;
+  width: 356px;
+  height: 48px;
+  line-height: 44px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #fff;
+  background: linear-gradient(180deg, #7a1212 0%, #4a0707 100%);
+  border: 2px solid #d9b45b;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.dl-body {
+  position: absolute;
+  top: 284px;
+  left: 71px;
+  width: 647px;
+  font-size: 12.3px;
+  line-height: 1.5;
+}
+
+.dl-body p {
+  margin: 0 0 11px;
+}
+
+.dl-to {
+  line-height: 1.55;
+}
+
+.dl-to strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dl-subject {
+  font-weight: 700;
+  text-decoration: underline;
+  margin-top: 14px !important;
+}
+
+.dl-small {
+  font-size: 9.6px;
+  line-height: 1.5;
+}
+
+.dl-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  border: 1.5px solid #d4b24c;
+  background: rgba(255, 249, 225, 0.45);
+}
+
+.dl-table td {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d4b24c;
+  font-size: 12.3px;
+  vertical-align: middle;
+}
+
+.dl-table td:first-child {
+  width: 40%;
+  font-weight: 700;
+  background: rgba(250, 238, 190, 0.55);
+}
+
+/* signatures */
+.dl-sign {
+  position: absolute;
+  top: 846px;
+  display: flex;
+  flex-direction: column;
+  font-size: 12.3px;
+  line-height: 1.5;
+}
+
+.dl-sign-l {
+  left: 72px;
+  width: 170px;
+}
+
+.dl-sign-r {
+  left: 552px;
+  width: 162px;
+  white-space: nowrap;
+}
+
+.dl-sign img {
+  width: 130px;
+  height: auto;
+  margin-left: 16px;
+  display: block;
+}
+
+.dl-sign i {
+  display: block;
+  height: 2px;
+  margin: 2px 0 6px;
+  background: linear-gradient(90deg, #d4b24c, #f0dc9a, #d4b24c);
+}
+
+.dl-sign strong {
+  font-weight: 700;
+}
+
+.dl-thanks {
+  position: absolute;
+  top: 826px;
+  left: 322px;
+  width: 150px;
+  height: auto;
+}
+
+.dl-contact {
+  position: absolute;
+  top: 951px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.dl-contact b {
+  font-weight: 800;
+}
+
+.dl-web {
+  font-weight: 800;
+}
+
+/* ============================================================
+   ID CARD  —  360 x 612 px  (art is 962 x 1635)
+   ============================================================ */
+.dc {
+  width: 360px;
+  height: 612px;
+  border-radius: 14px;
+}
+
+/* photo window on the front */
+.dc-photo {
+  position: absolute;
+  left: 34%;
+  top: 33%;
+  width: 56%;
+  height: 30.5%;
+  background: #fff;
+  border: 3px solid #e2bb5a;
+  border-bottom: 0;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+}
+
+.dc-photo img {
   width: 100%;
   height: 100%;
-  border-radius: 9px;
-  background: #f3ecd6;
-  color: #0b4a22;
+  display: block;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.dc-initials {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40px;
-  font-weight: 700;
-}
-
-.idc-name {
-  position: absolute;
-  top: 300px;
-  left: 0;
-  right: 0;
-  text-align: center;
+  font-size: 56px;
   font-weight: 800;
-  line-height: 30px;
-  text-transform: capitalize;
-  white-space: nowrap;
-}
-.idc-desig {
-  position: absolute;
-  top: 335px;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 28px;
-  line-height: 24px;
-  padding: 0 26px;
-  background: #0b4a22;
   color: #fff;
-  border: 2px solid #d4af37;
-  border-radius: 16px;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-sizing: border-box;
+  background: linear-gradient(135deg, #7a1212, #3d0505);
 }
 
-.idc-details {
+.dc-name {
   position: absolute;
-  top: 370px;
-  left: 22px;
-  right: 22px;
-  height: 80px;
-  padding: 0 14px;
-  border: 1.5px solid #e2c56b;
-  border-radius: 12px;
-  background: #fffaf0;
-  box-sizing: border-box;
+  left: 21%;
+  top: 63%;
+  width: 79%;
+  height: 8%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  text-align: center;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.dc-role {
+  position: absolute;
+  left: 33%;
+  top: 66.5%;
+  width: 67%;
+  height: 10.2%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-.idc-row {
-  display: flex;
   align-items: center;
-  height: 25px;
-  border-bottom: 1px solid #ecd9a0;
-  font-size: 13.5px;
+  text-align: right;
+  color: #4a0707;
 }
-.idc-row:last-child { border-bottom: none; }
-.idc-row svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  fill: none;
-  stroke: #0b4a22;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.idc-row b { width: 58px; margin-left: 10px; font-weight: 800; }
-.idc-row em { font-style: normal; margin-right: 8px; }
-.idc-row span { color: #222; font-weight: 500; }
 
-/* bottom art */
-.idc-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; }
-.idc-foot svg { display: block; }
-.idc-foot-text {
+.dc-refid,
+.dc-role span {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.dc-refid {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 7px;
+  left: 44%;
+  top: 71%;
+  width: 55%;
+  height: 10.2%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: right;
+  color: #4a0707;
+}
+
+.dc-sign {
+  position: absolute;
+  left: 60%;
+  top: 78.8%;
+  width: 47%;
+  height: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.dc-sign img {
+  width: 120px;
+  height: auto;
+  display: block;
+}
+
+.dc-sign small {
+  margin-top: 1px;
+  font-size: 6.5px;
+  font-weight: 700;
+  color: white;
+}
+
+.dc-phone {
+  position: absolute;
+  left: 62%;
+  top: 86.2%;
+  width: 40%;
+  height: 5.4%;
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #fff;
-  font-size: 11.5px;
-  letter-spacing: 1px;
-  font-weight: 600;
-  white-space: nowrap;
+  padding: 0 10px 0 5px;
+  font-size: 16px;
+  font-weight: 800;
+  color: white;
 }
-.idc-foot-text i { flex: 1; height: 1px; background: #d4af37; }
 
-/* back side */
-.idc-back-body {
+/* empty gold pill on the back */
+.dc-contact {
   position: absolute;
-  top: 152px;
-  left: 26px;
-  right: 26px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #222;
-}
-.idc-back-body p { margin: 0 0 8px; word-break: break-word; }
-.idc-back-body b { color: #0b4a22; }
-.idc-terms { color: #555; font-style: italic; }
-.idc-back-sign {
-  position: absolute;
-  right: 26px;
-  bottom: 92px;
-  width: 130px;
-  border-top: 1px solid #888;
-  padding-top: 3px;
-  text-align: center;
-  font-size: 11px;
-  color: #222;
-}
-
-/* ---------- CERTIFICATE (A4 landscape = 1123 x 794 px) ---------- */
-.ac-cert {
-  width: 1123px;
-  height: 794px;
-  margin: 0 auto;
-  position: relative;
-  overflow: hidden;
-  background: #fff;
-  font-family: Arial, Helvetica, sans-serif;
-  color: #0b4a22;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-}
-
-.ac-corner { position: absolute; top: 0; width: 170px; height: 120px; }
-.ac-tl { left: 0; }
-.ac-tr { right: 0; transform: scaleX(-1); }
-
-.ac-seal {
-  position: absolute;
-  top: 60px;
-  width: 150px;
-  height: 150px;
+  left: 33.5%;
+  top: 80.7%;
+  width: 63.7%;
+  height: 7.1%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #4a0707;
 }
-.ac-seal img { max-width: 100%; max-height: 100%; }
-.ac-seal-l { left: 70px; }
-.ac-seal-r { right: 70px; }
 
-.ac-main {
-  position: absolute;
-  top: 54px;
-  left: 230px;
-  right: 230px;
-  text-align: center;
-}
-.ac-main h2 {
-  margin: 0;
-  font-size: 26px;
-  line-height: 1.3;
-  font-weight: 800;
+.dc-contact span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
 }
-.ac-badge {
-  display: inline-block;
-  margin: 10px 0 30px;
-  padding: 7px 52px;
-  background: #0b4a22;
-  color: #fff;
+
+.dc-contact svg {
+  font-size: 9px;
+}
+
+/* ============================================================
+   CERTIFICATE  —  A4 landscape, 1123 x 794 px
+   (logos, signatures, captions and medal are part of the art)
+   ============================================================ */
+.dcert {
+  width: 1123px;
+  height: 794px;
+  text-align: center;
+  background: #fffdf5;
+}
+
+.dcert-wm {
+  position: absolute;
+  left: 321px;
+  top: 100px;
+  width: 480px;
+  opacity: 0.12;
+}
+
+.dcert-title {
+  position: absolute;
+  top: 140px;
+  left: 0;
+  right: 0;
+}
+
+.dcert-title h2 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  color: #6b0c0c;
+}
+
+.dcert-badge {
+  position: absolute;
+  top: 232px;
+  left: 344px;
+  width: 434px;
+  height: 47px;
+  line-height: 43px;
   font-size: 26px;
   font-weight: 700;
-  border: 3px solid #d4af37;
-  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(180deg, #8a1010 0%, #5c0707 100%);
+  border: 2px solid #d9b45b;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
 }
-.ac-certify {
+
+.dcert-certify {
+  position: absolute;
+  top: 294px;
+  left: 228px;
+  width: 666px;
+  height: 26px;
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 21px;
-  color: #333;
-}
-.ac-certify i { flex: 1; height: 2px; background: #d4af37; }
-
-.ac-name {
-  margin: 20px 0 8px;
-  font-size: 60px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-.ac-pill {
-  display: inline-block;
-  padding: 6px 36px;
-  background: #fbf5e6;
-  border: 2px solid #d4af37;
-  border-radius: 40px;
-  font-size: 19px;
-  font-weight: 700;
-}
-/* wider than the title block so each line stays on one line */
-.ac-text {
-  margin: 14px -130px 0;
-  font-size: 17px;
-  line-height: 1.5;
-  color: #333;
-  white-space: nowrap;
-}
-.ac-thanks {
-  margin: 20px -130px 0;
-  font-size: 17px;
-  font-style: italic;
-  line-height: 1.5;
-  color: #333;
 }
 
-/* signatures + medal */
-.ac-foot {
+.dcert-certify i {
+  flex: 1;
+  height: 1.5px;
+  background: #d4b24c;
+}
+
+.dcert-certify span {
+  font-size: 20px;
+  color: #444;
+}
+
+.dcert-name {
   position: absolute;
-  left: 100px;
-  right: 100px;
-  bottom: 160px;
-  height: 120px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.ac-sign {
-  width: 280px;
-  margin-top: 66px;       /* puts both lines at the same height */
-  text-align: center;
-  font-size: 14px;
-  line-height: 1.35;
-  color: #222;
-}
-.ac-sign i {
-  display: block;
-  height: 2px;
-  background: #d4af37;
-  margin-bottom: 8px;
-}
-
-/* bottom band */
-.ac-bottom {
-  position: absolute;
+  top: 328px;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 150px;
-  background: #0b4a22;
+  height: 74px;
+  line-height: 74px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #7a0c0c;
+  white-space: nowrap;
 }
-.ac-city { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; }
-.ac-bottom p {
+
+.dcert-pill {
   position: absolute;
-  left: 0; right: 0; bottom: 22px;
-  margin: 0;
-  color: #fff;
-  font-size: 20px;
+  top: 409px;
+  left: 416px;
+  width: 292px;
+  height: 36px;
+  line-height: 33px;
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 3px;
+  color: #7a0c0c;
+  background: linear-gradient(180deg, #fffaf0, #fdf0cf);
+  border: 1.5px solid #d4b24c;
+  border-radius: 20px;
+}
+
+.dcert-text {
+  position: absolute;
+  top: 462px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 17px;
+  color: #333;
+}
+
+.dcert-thanks {
+  position: absolute;
+  top: 501px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-style: italic;
+  color: #444;
 }
