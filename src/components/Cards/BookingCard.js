@@ -926,8 +926,8 @@ const BookingCard = ({
               ))} */}
           </div>
         </div>
-        {item.status === "confirmed" ||
-          (item.status === "pending" && (
+        {(item.status === "confirmed" ||
+          item.status === "pending") && (
             <>
               <div class="modal-actions">
                 <button
@@ -953,7 +953,7 @@ const BookingCard = ({
                 </button>
               </div>
             </>
-          ))}
+          )}
         {item.status === "pending" &&
           mood !== "user" &&
           panelMode !== "payment" && (
