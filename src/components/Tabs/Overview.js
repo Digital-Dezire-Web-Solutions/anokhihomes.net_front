@@ -173,8 +173,8 @@ const Overview = ({ userData, mood, setAlert }) => {
 
   const isOwnProfile = userDetail?._id === localUser._id;
   // only admin and agent, and only on their OWN profile
-const canChangePassword =
-  isOwnProfile && (mood === "admin" || mood === "agent");
+  const canChangePassword =
+    isOwnProfile && (mood === "admin" || mood === "agent");
 
   const isBankDetailsComplete =
     Boolean(localUser.bankName?.trim()) &&
@@ -800,20 +800,20 @@ const canChangePassword =
                   <label>Phone</label>
                   <p>{localUser.referredBy.phone}</p>
                 </div>
-                <div>
-                  <label>Email</label>
-                  <p>{localUser.referredBy.email}</p>
-                </div>
 
                 <div>
                   <label>Referral ID</label>
                   <p>{localUser.referredBy.referralId}</p>
                 </div>
-
                 <div>
+                  <label>Email</label>
+                  <p>{localUser.referredBy.email}</p>
+                </div>
+
+                {/* <div>
                   <label>Designation</label>
                   <p>{localUser.referredBy.designation}</p>
-                </div>
+                </div> */}
               </div>
             </>
           )}
