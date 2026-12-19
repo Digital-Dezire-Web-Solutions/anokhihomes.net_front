@@ -23,7 +23,13 @@ import Host from "../../Host/Host";
 import { formatCurrency } from "../../components/Utils/FormatCurrency";
 import AddBookingForm from "../../components/UserForm/AddBookingForm";
 import Pagination from "../../components/Pagination/Pagination";
-import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FileText,
+  LayoutGrid,
+  Table2,
+} from "lucide-react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -32,9 +38,37 @@ import logo from "../../Assets/Logo/logo-anokhi-home-green.png";
 import CustomSelect from "../../components/CustomSelect/CustomSelect";
 import Loader from "../../components/Loader/Loader";
 import { saveWorkbook } from "../../components/Utils/saveFile";
+import NiList from "../../icons/ni-list";
+import NiCard from "../../icons/ni-card";
 
 const ITEMS_PER_PAGE = 15;
 const STATUS_OPTIONS = ["all", "confirmed", "pending", "approval", "rejected"];
+const TYPE_OPTIONS = [
+  { value: "", label: "All Types" },
+  { value: "booking", label: "Booking" },
+  { value: "registry", label: "Registry" },
+  { value: "canceled", label: "Canceled" },
+];
+
+const getBookingType = (b) => {
+  const s = b?.status?.toLowerCase();
+  if (["rejected", "cancelled", "canceled"].includes(s)) return "canceled";
+
+  const paid = Number(b?.amountPaid || 0);
+  const bookingAmt = Number(b?.paymentSchedule?.booking?.amount || 0);
+  const agreementAmt = Number(b?.paymentSchedule?.agreement?.amount || 0);
+
+  if (
+    s === "completed" ||
+    (bookingAmt > 0 && paid >= bookingAmt + agreementAmt)
+  )
+    return "registry";
+
+  return "booking";
+};
+
+const typeLabel = (v) =>
+  TYPE_OPTIONS.find((o) => o.value === v)?.label || "All Types";
 
 const Booking = ({ mood, setAlert, landingPage }) => {
   const dispatch = useDispatch();
@@ -43,10 +77,11 @@ const Booking = ({ mood, setAlert, landingPage }) => {
   const [customersList, setCustomersList] = useState([]);
   const [agentsList, setAgentsList] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     dispatch(getAccountDetails());
-    dispatch(getBooking());
+    Promise.resolve(dispatch(getBooking())).finally(() => setLoading(false));
     dispatch(getUser());
     dispatch(getSiteVisit());
     dispatch(getPaymentTerms());
@@ -69,6 +104,8 @@ const Booking = ({ mood, setAlert, landingPage }) => {
   const [search, setSearch] = useState();
   const [policyOpen, setPolicyOpen] = useState(false);
   const [colonyFilter, setColonyFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [viewMode, setViewMode] = useState("card"); // "card" | "table"
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
@@ -131,7 +168,15 @@ const Booking = ({ mood, setAlert, landingPage }) => {
         !fromDate || created >= new Date(`${fromDate}T00:00:00`);
       const matchTo = !toDate || created <= new Date(`${toDate}T23:59:59.999`);
 
-      return matchStatus && matchSearch && matchColony && matchFrom && matchTo;
+      const matchType = !typeFilter || getBookingType(d) === typeFilter;
+      return (
+        matchStatus &&
+        matchSearch &&
+        matchColony &&
+        matchFrom &&
+        matchTo &&
+        matchType
+      );
     });
 
     return base.sort((a, b) => {
@@ -140,12 +185,12 @@ const Booking = ({ mood, setAlert, landingPage }) => {
       if (aRank !== bRank) return aRank - bRank;
       return new Date(b?.createdAt) - new Date(a?.createdAt);
     });
-  }, [booking, filter, search, colonyFilter, fromDate, toDate]);
+  }, [booking, filter, search, colonyFilter, fromDate, toDate, typeFilter]);
 
   // reset page when filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter, search, colonyFilter, fromDate, toDate]);
+  }, [filter, search, colonyFilter, fromDate, toDate, typeFilter]);
 
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
 
@@ -288,6 +333,7 @@ const Booking = ({ mood, setAlert, landingPage }) => {
     "Plot",
     "Total Amount",
     "Amount Paid",
+    "Type",
     "Status",
   ];
 
@@ -313,6 +359,7 @@ const Booking = ({ mood, setAlert, landingPage }) => {
       Plot: item?.plot?.plotNumber || "-",
       "Total Amount": fmt2(item?.finalAmount),
       "Amount Paid": fmt2(item?.amountPaid),
+      Type: typeLabel(getBookingType(item)),
       Status: capitalize(item?.status),
     }));
   };
@@ -344,9 +391,8 @@ const Booking = ({ mood, setAlert, landingPage }) => {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Bookings");
 
-    XLSX.writeFile(workbook, "bookings-report.xlsx");
-    // was: XLSX.writeFile(workbook, fileName);
-    await saveWorkbook(workbook, "Bookings");
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Bookings");
+    await saveWorkbook(workbook, `Bookings-${typeFilter || "all"}`);
 
     setAlert({ message: "Excel exported successfully", status: "Success" });
     setTimeout(() => setAlert(null), 3000);
@@ -399,7 +445,13 @@ const Booking = ({ mood, setAlert, landingPage }) => {
     };
 
     doc.setFontSize(18);
-    doc.text("Bookings Report", 14, 15);
+    doc.text(
+      typeFilter
+        ? `Bookings Report - ${typeLabel(typeFilter)}`
+        : "Bookings Report",
+      14,
+      15,
+    );
 
     doc.setFontSize(9);
     doc.text(`Total Records: ${rows.length}`, 14, 22);
@@ -418,6 +470,7 @@ const Booking = ({ mood, setAlert, landingPage }) => {
       Plot: 14,
       "Total Amount": 20,
       "Amount Paid": 20,
+      Type: 14,
       Status: 16,
     };
 
@@ -458,7 +511,7 @@ const Booking = ({ mood, setAlert, landingPage }) => {
       didDrawPage: drawLogo,
     });
 
-    doc.save("bookings-report.pdf");
+    doc.save(`bookings-${typeFilter || "all"}-report.pdf`);
 
     setAlert({ message: "PDF exported successfully", status: "Success" });
     setTimeout(() => setAlert(null), 3000);
@@ -498,6 +551,27 @@ const Booking = ({ mood, setAlert, landingPage }) => {
                 setSearch(e.target.value);
               }}
             />
+          </div>
+          <CustomSelect
+            className="cs-filter"
+            value={typeFilter}
+            onChange={(v) => setTypeFilter(v)}
+            placeholder="All Types"
+            options={TYPE_OPTIONS}
+          />
+          <div className="page-toggle">
+            <span
+              className={`${viewMode === "card" ? "active" : ""}`}
+              onClick={() => setViewMode("card")}
+            >
+              <NiList />
+            </span>
+            <span
+              className={`${viewMode === "table" ? "active" : ""}`}
+              onClick={() => setViewMode("table")}
+            >
+              <NiCard />
+            </span>
           </div>
           <button className="add-button" onClick={() => setExportOpen(true)}>
             <Download size={18} />
@@ -549,12 +623,15 @@ const Booking = ({ mood, setAlert, landingPage }) => {
         </div>
       </div>
 
-      {currentData.length === 0 ? (
+      {loading ? (
         <Loader />
-      ) : (
+      ) : currentData.length === 0 ? (
+        <div className="no-data card">No bookings found</div>
+      ) : viewMode === "card" ? (
         <div className="user-card-box">
           {currentData.map((item) => (
             <BookingCard
+              key={item._id}
               item={item}
               setSelectedBooking={setSelectedBooking}
               setIsEditMode={setIsEditMode}
@@ -563,6 +640,68 @@ const Booking = ({ mood, setAlert, landingPage }) => {
               setAlert={setAlert}
             />
           ))}
+        </div>
+      ) : (
+        <div className="booking-table-wrap card">
+          <table className="booking-table ">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                {mood !== "agent" && <th>Associate</th>}
+                <th>Plot</th>
+                <th>Total</th>
+                <th>Paid</th>
+                <th>Remaining</th>
+                <th>Type</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {currentData.map((item, i) => {
+                const total = Number(item?.finalAmount || 0);
+                const paid = Number(item?.amountPaid || 0);
+                return (
+                  <tr key={item._id}>
+                    <td>{startIndex + i + 1}</td>
+                    <td>{formatDate(item?.createdAt)}</td>
+                    <td style={{ textTransform: "capitalize" }}>
+                      {item?.customer?.name || "-"}
+                    </td>
+                    <td>{item?.customer?.phone || "-"}</td>
+                    {mood !== "agent" && <td>{item?.agent?.name || "-"}</td>}
+                    <td>
+                      {item?.plot?.plotNumber}, {item?.colony?.name},{" "}
+                      {item?.location?.name}
+                    </td>
+                    <td>₹{formatCurrency(total)}</td>
+                    <td>₹{formatCurrency(paid)}</td>
+                    <td>₹{formatCurrency(total - paid)}</td>
+                    <td>{typeLabel(getBookingType(item))}</td>
+                    <td>
+                      <span
+                        className={`status ${
+                          item.status === "confirmed"
+                            ? "active"
+                            : item.status === "pending"
+                              ? "pending"
+                              : item.status === "approval"
+                                ? "pending2"
+                                : item.status === "rejected"
+                                  ? "failed"
+                                  : ""
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
       {/* Pagination */}

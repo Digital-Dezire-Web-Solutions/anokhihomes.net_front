@@ -56,6 +56,7 @@ import ColonyPlots from "./Pages/ColonyPlots/ColonyPlots";
 import AgentTransfer from "./Pages/Transfer/AgentTransfer";
 import PaymentTransfer from "./Pages/Transfer/PaymentTransfer";
 import PlotTransfer from "./Pages/Transfer/PlotTransfer";
+import Customers from "./Pages/Customers/Customers";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -232,7 +233,13 @@ function App() {
                       />
                       <Route
                         path="/customer"
-                        element={<MyCustomers mood={mood} setAlert={setAlert} />}
+                        element={
+                          <MyCustomers mood={mood} setAlert={setAlert} />
+                        }
+                      />
+                      <Route
+                        path="/all-customers"
+                        element={<Customers mood={mood} setAlert={setAlert} />}
                       />
                       <Route
                         path="/management"
@@ -280,7 +287,13 @@ function App() {
                       />
                       <Route
                         path="/user/:id"
-                        element={<Profile mood={mood} setAlert={setAlert} data={landingPage}/>}
+                        element={
+                          <Profile
+                            mood={mood}
+                            setAlert={setAlert}
+                            data={landingPage}
+                          />
+                        }
                       />
                       <Route
                         path="/plot"
@@ -288,7 +301,9 @@ function App() {
                       />
                       <Route
                         path="/colony-plots"
-                        element={<ColonyPlots mood={mood} setAlert={setAlert} />}
+                        element={
+                          <ColonyPlots mood={mood} setAlert={setAlert} />
+                        }
                       />
                       <Route
                         path="/plot/:plotId"

@@ -16,45 +16,81 @@
 }
 
 /* .view-box { */
-  /* width: 300px; */
-  /* padding-bottom: 1rem; */
+/* width: 300px; */
+/* padding-bottom: 1rem; */
 /* } */
 
-.booking-progress{
+.booking-progress {
   width: 100%;
   text-align: center;
 }
-.booking-progress span{
+.booking-progress span {
   font-size: 12px;
 }
-.booking-progress .progress-bar{
+.booking-progress .progress-bar {
   height: 24px !important;
   position: relative;
   margin-top: 5px;
 }
-.booking-progress .progress-fill{
+.booking-progress .progress-fill {
   background-color: rgb(81, 212, 0);
 }
-.booking-progress .progress-fill span{
+.booking-progress .progress-fill span {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-   white-space: nowrap;
-   /* color: white; */
+  white-space: nowrap;
+  /* color: white; */
 }
 
-.rating-stars{
+.rating-stars {
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 1rem 0 5px 0;
 }
 
-.rating-stars span svg{
+.rating-stars span svg {
   width: 50px;
   height: 50px;
 }
+
+.booking-table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border-radius: 10px;
+}
+.booking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.booking-table th,
+.booking-table td {
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid #eee;
+  border-right: 1px solid #e3e2e2;
+}
+.booking-table th:last-child,
+.booking-table td:last-child {
+  border-right: none;
+}
+.booking-table th {
+  padding: 12px 10px;
+  border-right: 1px solid #e3e2e2;
+  text-transform: capitalize;
+}
+
+.no-data {
+  text-align: center;
+  padding: 2rem 1rem;
+  font-size: 0.9rem;
+  color: #777;
+}
+
 @media (max-width: 600px) {
   .view-box {
     width: 80vw;

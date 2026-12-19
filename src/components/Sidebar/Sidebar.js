@@ -36,6 +36,16 @@ function Sidebar({ closeMobile, mood }) {
     closeMobile && closeMobile();
   };
 
+  const usersMenu = {
+  label: "Users",
+  icon: <NiUser />,
+  key: "users",
+  children: [
+    { path: "/user", label: "All Users", icon: <NiUser /> },
+    { path: "/all-customers", label: "Customers", icon: <NiTeams /> },
+  ],
+};
+
   // 🔥 Menu Configuration (Professional Way)
   const menuConfig = {
     user: [
@@ -109,7 +119,8 @@ function Sidebar({ closeMobile, mood }) {
           },
         ],
       },
-      { path: "/user", label: "Users", icon: <NiUser /> },
+      // { path: "/user", label: "Users", icon: <NiUser /> },
+      usersMenu,
       { path: "/teams", label: "Teams", icon: <NiTeams /> },
       { path: "/commission", label: "Commission", icon: <NiCommission /> },
       {
@@ -124,7 +135,8 @@ function Sidebar({ closeMobile, mood }) {
       { path: "/plot", label: "Plots", icon: <NiTool /> },
       { path: "/holdplot", label: "Hold Plots", icon: <NiTool /> },
       { path: "/bookings", label: "Bookings", icon: <NiBooking /> },
-      { path: "/user", label: "Users", icon: <NiUser /> },
+      // { path: "/user", label: "Users", icon: <NiUser /> },
+      usersMenu,
       { path: "/teams", label: "Teams", icon: <NiTeams /> },
       {
         label: "Transactions",

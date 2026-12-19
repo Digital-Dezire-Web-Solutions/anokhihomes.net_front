@@ -37,6 +37,28 @@ import logo from "../../Assets/Logo/logo-anokhi-home-green.png";
 import CustomSelect from "../../components/CustomSelect/CustomSelect";
 import Loader from "../../components/Loader/Loader";
 
+const DEFAULT_EXPENSE_TYPES = [
+  "Associate Advance Loan",
+  "Advertisement",
+  "Commission",
+  "Development",
+  "Driver Payment",
+  "Electricity",
+  "Festival Bonanza Payout",
+  "Land Owner",
+  "Layout and Booking Form Expense",
+  "Meeting",
+  "Miscellaneous",
+  "Office Canteen",
+  "Office Rent",
+  "Office Setup Expenses",
+  "Patna Office Advance",
+  "Patna Office Visit Expense",
+  "Personal Vehicle Expense",
+  "Stationary Expenses",
+  "Tour Expense",
+];
+
 const Expense = ({ mood, setAlert }) => {
   const dispatch = useDispatch();
   const { userDetail, expense, allColonies } = useSelector(
@@ -58,7 +80,14 @@ const Expense = ({ mood, setAlert }) => {
   const [activeRow, setActiveRow] = useState(false);
   const [selectedDelete, setSelectedDelete] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [customTypes, setCustomTypes] = useState([]);
+  const [newType, setNewType] = useState("");
+  const [addingType, setAddingType] = useState(false);
   const [selectedColonies, setSelectedColonies] = useState();
+  const [manageOpen, setManageOpen] = useState(false);
+  const [editingTypeId, setEditingTypeId] = useState(null);
+  const [editingName, setEditingName] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [formData, setFormData] = useState({
     expenseDate: "",
     type: "",
@@ -71,6 +100,44 @@ const Expense = ({ mood, setAlert }) => {
     attachment: "",
     remark: "",
   });
+
+  const fetchTypes = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(`${Host}/api/expense/types`, {
+        headers: { "auth-token": token },
+      });
+      setCustomTypes(res.data); // [{ _id, name }]
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchTypes();
+  }, []);
+  const EXPENSE_TYPES = useMemo(() => {
+    const seen = new Set();
+    return [...DEFAULT_EXPENSE_TYPES, ...customTypes.map((t) => t.name)].filter(
+      (t) => {
+        const k = t.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      },
+    );
+  }, [customTypes]);
+
+
+  // const EXPENSE_TYPES = useMemo(() => {
+  //   const seen = new Set();
+  //   return [...DEFAULT_EXPENSE_TYPES, ...customTypes].filter((t) => {
+  //     const k = t.toLowerCase();
+  //     if (seen.has(k)) return false;
+  //     seen.add(k);
+  //     return true;
+  //   });
+  // }, [customTypes]);
 
   useEffect(() => {
     dispatch(getAccountDetails());
@@ -284,28 +351,6 @@ const Expense = ({ mood, setAlert }) => {
     setSaving(false);
   };
 
-  const EXPENSE_TYPES = [
-    "Associate Advance Loan",
-    "Advertisement",
-    "Commission",
-    "Development",
-    "Driver Payment",
-    "Electricity",
-    "Festival Bonanza Payout",
-    "Land Owner",
-    "Layout and Booking Form Expense",
-    "Meeting",
-    "Miscellaneous",
-    "Office Canteen",
-    "Office Rent",
-    "Office Setup Expenses",
-    "Patna Office Advance",
-    "Patna Office Visit Expense",
-    "Personal Vehicle Expense",
-    "Stationary Expenses",
-    "Tour Expense",
-  ];
-
   const [exportOpen, setExportOpen] = useState(false);
 
   const EXPORT_COLUMNS = [
@@ -487,6 +532,77 @@ const Expense = ({ mood, setAlert }) => {
     setExportOpen(false);
   };
 
+  const handleAddType = async () => {
+    const name = newType.trim();
+    if (!name) return;
+
+    try {
+      setAddingType(true);
+      const token = localStorage.getItem("token");
+      await axios.post(
+        `${Host}/api/expense/types`,
+        { name },
+        { headers: { "auth-token": token } },
+      );
+      await fetchTypes();
+      setFormData((prev) => ({ ...prev, type: name })); // select it right away
+      setNewType("");
+      setAlert({ message: "Expense type added", status: "Success" });
+    } catch (err) {
+      setAlert({
+        message: err.response?.data?.message || "Failed to add type",
+        status: "Error",
+      });
+    } finally {
+      setAddingType(false);
+      setTimeout(() => setAlert(null), 3000);
+    }
+  };
+
+  const flash = (message, status) => {
+    setAlert({ message, status });
+    setTimeout(() => setAlert(null), 3000);
+  };
+
+  const handleUpdateType = async (t) => {
+    const name = editingName.trim();
+    if (!name || name === t.name) {
+      setEditingTypeId(null);
+      return;
+    }
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(
+        `${Host}/api/expense/types/${t._id}`,
+        { name },
+        { headers: { "auth-token": token } },
+      );
+      await fetchTypes();
+      dispatch(getExpense()); // old expenses now carry the new name
+      if (typeFilter === t.name) setTypeFilter(name);
+      setEditingTypeId(null);
+      flash("Expense type updated", "Success");
+    } catch (err) {
+      flash(err.response?.data?.message || "Failed to update type", "Error");
+    }
+  };
+
+  const handleDeleteType = async (t) => {
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`${Host}/api/expense/types/${t._id}`, {
+        headers: { "auth-token": token },
+      });
+      await fetchTypes();
+      if (typeFilter === t.name) setTypeFilter("");
+      setConfirmDeleteId(null);
+      flash("Expense type deleted", "Success");
+    } catch (err) {
+      setConfirmDeleteId(null);
+      flash(err.response?.data?.message || "Failed to delete type", "Error");
+    }
+  };
+
   return (
     <div className="plot-container">
       <div className="table-filters">
@@ -536,6 +652,11 @@ const Expense = ({ mood, setAlert }) => {
             <Download size={18} />
             Export
           </button>
+          {mood === "admin" && (
+            <button className="add-button" onClick={() => setManageOpen(true)}>
+              Types
+            </button>
+          )}
         </div>
       </div>
       <div className="dashboard-container">
@@ -815,6 +936,33 @@ const Expense = ({ mood, setAlert }) => {
                 </option>
               ))}
             </select>
+            {mood === "admin" && (
+              <div
+                style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}
+              >
+                <input
+                  placeholder="Add new expense type..."
+                  value={newType}
+                  onChange={(e) => setNewType(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddType();
+                    }
+                  }}
+                />
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    // className="add-button"
+                    disabled={addingType || !newType.trim()}
+                    onClick={handleAddType}
+                  >
+                    {addingType ? "Adding..." : "Add"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="field">
@@ -1007,6 +1155,94 @@ const Expense = ({ mood, setAlert }) => {
             </button>
           </div>
         </AddLocationModal>
+        <AddLocationModal
+  open={manageOpen}
+  onClose={() => {
+    setManageOpen(false);
+    setEditingTypeId(null);
+    setConfirmDeleteId(null);
+  }}
+  title="Manage Expense Types"
+>
+  {customTypes.length === 0 ? (
+    <p style={{ fontSize: "0.85rem" }}>
+      No custom types yet. Add one from the expense form.
+    </p>
+  ) : (
+    <div className="installment-box">
+      {customTypes.map((t) => (
+        <div
+          className="installment"
+          key={t._id}
+          style={{ alignItems: "center", gap: "0.5rem" }}
+        >
+          {editingTypeId === t._id ? (
+            <>
+              <input
+                value={editingName}
+                autoFocus
+                onChange={(e) => setEditingName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleUpdateType(t);
+                  if (e.key === "Escape") setEditingTypeId(null);
+                }}
+              />
+              <span style={{ display: "flex", gap: "0.4rem" }}>
+                <button
+                  type="button"
+                  className="add-button"
+                  onClick={() => handleUpdateType(t)}
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setEditingTypeId(null)}
+                >
+                  Cancel
+                </button>
+              </span>
+            </>
+          ) : confirmDeleteId === t._id ? (
+            <>
+              <span>Delete "{t.name}"?</span>
+              <span style={{ display: "flex", gap: "0.4rem" }}>
+                <button type="button" onClick={() => handleDeleteType(t)}>
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setConfirmDeleteId(null)}
+                >
+                  No
+                </button>
+              </span>
+            </>
+          ) : (
+            <>
+              <span>{t.name}</span>
+              <span className="dots">
+                <span
+                  onClick={() => {
+                    setEditingTypeId(t._id);
+                    setEditingName(t.name);
+                  }}
+                >
+                  <NiEdit />
+                </span>
+                <span onClick={() => setConfirmDeleteId(t._id)}>
+                  <NiDelete />
+                </span>
+              </span>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
+</AddLocationModal>
       </div>
     </div>
   );
