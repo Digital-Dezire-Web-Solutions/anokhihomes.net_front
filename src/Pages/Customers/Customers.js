@@ -10,10 +10,12 @@ import Pagination from "../../components/Pagination/Pagination";
 import formatDate from "../../components/DateFormate/DateFormate";
 import { formatCurrency } from "../../components/Utils/FormatCurrency";
 import { getBooking } from "../../Redux/Slices/AppSlices";
+import NiOpenEye from "../../icons/ni-openEye";
+import BookingCard from "../../components/Cards/BookingCard";
 
 const ITEMS_PER_PAGE = 25;
 
-const Customers = ({ mood }) => {
+const Customers = ({ mood, setAlert }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { booking } = useSelector((state) => state.app);
@@ -22,6 +24,8 @@ const Customers = ({ mood }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [viewId, setViewId] = useState(null);
+  const viewItem = booking?.find((b) => b._id === viewId);
 
   useEffect(() => {
     if (!canView) return;
@@ -55,7 +59,7 @@ const Customers = ({ mood }) => {
   const totalPages = Math.ceil(rows.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const currentData = rows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-console.log(currentData,"currentData")
+  console.log(currentData, "currentData");
   if (!mood) {
     return (
       <div className="plot-container">
@@ -131,6 +135,7 @@ console.log(currentData,"currentData")
                 <th>Entry By</th>
                 {/* <th>Edit By</th> */}
                 <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -151,7 +156,9 @@ console.log(currentData,"currentData")
                   </td>
                   <td>{b?.plot?.plotNumber || "-"}</td>
                   <td>{b?.plotArea || "-"}</td>
-                  <td>{b?.requestAmount ? formatCurrency(b.requestAmount) : "-"}</td>
+                  <td>
+                    {b?.requestAmount ? formatCurrency(b.requestAmount) : "-"}
+                  </td>
                   <td>₹{formatCurrency(b?.finalAmount)}</td>
                   <td>{formatDate(b?.createdAt)}</td>
                   <td>{b?.createdBy?.name || "-"}</td>
@@ -173,20 +180,38 @@ console.log(currentData,"currentData")
                       {b.status}
                     </span>
                   </td>
+                  <td>
+                    <div className="dots">
+                      <span onClick={() => setViewId(b._id)}>
+                        <NiOpenEye />
+                      </span>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-
+      {viewItem && (
+        <BookingCard
+          key={viewItem._id}
+          item={viewItem}
+          modalOnly
+          onViewClose={() => setViewId(null)}
+          mood={mood}
+          setAlert={setAlert}
+        />
+      )}
       <div className="pagination-wrapper">
         <div className="pagination-info">
           {rows.length > 0 ? (
             <>
               Showing <strong>{startIndex + 1}</strong>
               {" – "}
-              <strong>{Math.min(startIndex + ITEMS_PER_PAGE, rows.length)}</strong>{" "}
+              <strong>
+                {Math.min(startIndex + ITEMS_PER_PAGE, rows.length)}
+              </strong>{" "}
               of <strong>{rows.length}</strong> records
             </>
           ) : (

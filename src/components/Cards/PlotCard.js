@@ -65,7 +65,7 @@ const PlotCard = ({
             </div>
           )}
         </div>
-        {mood !== "user" && (
+        {(mood === "admin" || mood === "staff") && (
           <div className="plot-card-actions dots">
             <span
               onClick={(e) => {

@@ -45,7 +45,7 @@ const ProjectCards = ({
           <h3>{p.name}</h3>
           <p>{p.description}</p>
         </div>
-        {mood !== "user" && (
+        {(mood === "admin" || mood === "staff") && (
           <div className="plot-card-actions dots">
             <span
               onClick={(e) => {

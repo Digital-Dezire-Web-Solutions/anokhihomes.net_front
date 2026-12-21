@@ -18,7 +18,7 @@ import NiStar from "../../icons/ni-star";
 import { uploadImage } from "../../Pages/LandingSetting/LandingApi";
 import PaymentAmountModal from "../Modals/Paymentamountmodal";
 import CustomSelect from "../CustomSelect/CustomSelect";
-const PLC_OPTIONS = [5, 6, 7, 8, 9, 10];
+const PLC_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const BookingCard = ({
   item,
@@ -28,6 +28,8 @@ const BookingCard = ({
   mood,
   dashboard,
   setAlert,
+  modalOnly,
+  onViewClose,
 }) => {
   const dispatch = useDispatch();
   const { ratingData } = useSelector((state) => state.app);
@@ -37,7 +39,12 @@ const BookingCard = ({
   }, []);
   const [activeRow, setActiveRow] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [viewOpen, setViewOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(!!modalOnly);
+
+  const closeView = () => {
+    setViewOpen(false);
+    onViewClose?.();
+  };
   const [showReport, setShowReport] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const [disapproveOpen, setDisapproveOpen] = useState(false);
@@ -442,7 +449,7 @@ const BookingCard = ({
       });
       dispatch(getBooking());
       setPayOpen(false);
-      setViewOpen(false);
+      closeView();
     } catch (err) {
       console.error(err);
       setAlert({
@@ -519,7 +526,7 @@ const BookingCard = ({
 
   // console.log(paymentSummary, "paymentSummary");
   // console.log(bookingPaid, "bookingPaid")
-  console.log(item,"item")
+  console.log(item, "item");
   return (
     <>
       {/* ================= CARD ================= */}
@@ -849,7 +856,7 @@ const BookingCard = ({
 
       <ViewModal
         open={viewOpen}
-        onClose={() => setViewOpen(false)}
+        onClose={closeView}
         title={item?.customer?.name}
       >
         {/* SUMMARY */}
@@ -863,11 +870,7 @@ const BookingCard = ({
             <p>Total</p>
             <p>Paid</p>
             <p>Remaining</p>
-            {item?.previousAgent && (
-              <p>
-                Previous Associate
-              </p>
-            )}
+            {item?.previousAgent && <p>Previous Associate</p>}
 
             {/* {item.status === "confirmed" ||
               (item.status === "pending" && (
@@ -902,7 +905,8 @@ const BookingCard = ({
             <p>₹{formatCurrency(remaining)}</p>
             {item?.previousAgent && (
               <p>
-                {item?.previousAgent?.name} <small>({item.previousAgent?.referralId})</small>
+                {item?.previousAgent?.name}{" "}
+                <small>({item.previousAgent?.referralId})</small>
               </p>
             )}
 
@@ -926,34 +930,33 @@ const BookingCard = ({
               ))} */}
           </div>
         </div>
-        {(item.status === "confirmed" ||
-          item.status === "pending") && (
-            <>
-              <div class="modal-actions">
-                <button
-                  className={`view-report-btn ${showReport ? "active" : ""}`}
-                  onClick={() => {
-                    setPanelMode("report");
-                    setShowReport(true);
-                    setShowTimeline(false);
-                  }}
-                >
-                  <NiReport />
-                  Report
-                </button>
-                <button
-                  className={`view-report-btn ${showTimeline ? "active" : ""}`}
-                  onClick={() => {
-                    setPanelMode("timeline");
-                    setShowReport(false);
-                    setShowTimeline(true);
-                  }}
-                >
-                  <NiSitevisit /> Timeline
-                </button>
-              </div>
-            </>
-          )}
+        {(item.status === "confirmed" || item.status === "pending") && (
+          <>
+            <div class="modal-actions">
+              <button
+                className={`view-report-btn ${showReport ? "active" : ""}`}
+                onClick={() => {
+                  setPanelMode("report");
+                  setShowReport(true);
+                  setShowTimeline(false);
+                }}
+              >
+                <NiReport />
+                Report
+              </button>
+              <button
+                className={`view-report-btn ${showTimeline ? "active" : ""}`}
+                onClick={() => {
+                  setPanelMode("timeline");
+                  setShowReport(false);
+                  setShowTimeline(true);
+                }}
+              >
+                <NiSitevisit /> Timeline
+              </button>
+            </div>
+          </>
+        )}
         {item.status === "pending" &&
           mood !== "user" &&
           panelMode !== "payment" && (

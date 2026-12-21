@@ -86,7 +86,7 @@ const Report = ({ userData, incomeHistory, incomeSummary, mood, setAlert }) => {
     if (!userData?._id) return;
 
     setSummary(null);
-
+    if (!userData?._id || userData.role === "user") return;
     const token = localStorage.getItem("token");
     axios
       .get(`${Host}/api/auth/user-report/${userData._id}?type=summary`, {
@@ -98,6 +98,11 @@ const Report = ({ userData, incomeHistory, incomeSummary, mood, setAlert }) => {
 
   const currentUser = incomeSummary?.find((item) => item._id === userData?._id);
   const noop = () => {};
+
+  const isCustomer = userData?.role === "user";
+  const sections = isCustomer
+    ? SECTIONS.filter((s) => ["bookings", "payments"].includes(s.key))
+    : SECTIONS;
 
   const loadSection = async (key) => {
     // clicking the active button again collapses it
@@ -133,57 +138,58 @@ const Report = ({ userData, incomeHistory, incomeSummary, mood, setAlert }) => {
     );
   }
 
-  console.log(section, "section");
+  // console.log(section, "section");
   return (
     <div className="agent-report">
       {/* =======================
           MLM PERFORMANCE CARDS
       ======================== */}
-
-      <div className="report-dashboard-grid">
-        <DashboardCard
-          title="Total Income"
-          value={`₹${formatCurrency(summary?.totalIncome || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="Total Self Business"
-          value={`₹${formatCurrency(summary?.selfBusiness || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="Total Team Business"
-          value={`₹${formatCurrency(summary?.totalBusiness || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="Left Business"
-          value={`₹${formatCurrency(summary?.leftBusiness || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="Right Business"
-          value={`₹${formatCurrency(summary?.rightBusiness || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="My Wallet"
-          value={`₹${formatCurrency(currentUser?.incomeSummary?.payableAmount || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="Total Referral Income"
-          value={`₹${formatCurrency(summary?.referralIncome || 0)}`}
-          icons={<NiPayments />}
-        />
-        <DashboardCard
-          title="Other Incomes"
-          value={`₹${formatCurrency(summary?.otherIncome || 0)}`}
-          icons={<NiPayments />}
-        />
-      </div>
+      {!isCustomer && (
+        <div className="report-dashboard-grid">
+          <DashboardCard
+            title="Total Income"
+            value={`₹${formatCurrency(summary?.totalIncome || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="Total Self Business"
+            value={`₹${formatCurrency(summary?.selfBusiness || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="Total Team Business"
+            value={`₹${formatCurrency(summary?.totalBusiness || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="Left Business"
+            value={`₹${formatCurrency(summary?.leftBusiness || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="Right Business"
+            value={`₹${formatCurrency(summary?.rightBusiness || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="My Wallet"
+            value={`₹${formatCurrency(currentUser?.incomeSummary?.payableAmount || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="Total Referral Income"
+            value={`₹${formatCurrency(summary?.referralIncome || 0)}`}
+            icons={<NiPayments />}
+          />
+          <DashboardCard
+            title="Other Incomes"
+            value={`₹${formatCurrency(summary?.otherIncome || 0)}`}
+            icons={<NiPayments />}
+          />
+        </div>
+      )}
       <div className="table-filters card-filter" style={{ marginTop: 20 }}>
-        {SECTIONS.map((s) => (
+        {sections.map((s) => (
           <button
             key={s.key}
             className={section === s.key ? "active" : ""}

@@ -178,10 +178,11 @@ const Profile = ({ mood, currentUser, setAlert, data }) => {
   const TABS = useMemo(() => {
     const tabs = [];
 
+    // console.log(userData,"userData")
     // USER PROFILE
-    if (userData.role === "customer") {
+    if (userData.role === "user") {
       if (mood === "admin" || mood === "staff" || isOwnProfile) {
-        tabs.push("Overview");
+        tabs.push("Overview", "Report");
       }
     }
 

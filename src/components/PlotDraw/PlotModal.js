@@ -240,7 +240,7 @@ const PlotModal = ({
 
                   {plot.plc && (
                     <p className="hint">
-                      PLC % (5–10%) is chosen by admin when approving a booking.
+                      PLC % (0–10%) is chosen by admin when approving a booking.
                     </p>
                   )}
                 </div>
@@ -302,7 +302,7 @@ const PlotModal = ({
                   <div className="user-field">
                     <label>PLC</label>
                     <div className="value">
-                      Applicable (5–10% on total price)
+                      Applicable (0–10% on total price)
                     </div>
                   </div>
                 )}

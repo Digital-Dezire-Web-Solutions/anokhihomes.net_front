@@ -10,7 +10,7 @@ import TransferHistory from "./TransferHistory";
 import { api, errMsg, flash } from "./transferApi";
 import ConfirmModal from "./ConfirmModal";
 
-const PLC_OPTIONS = [5, 6, 7, 8, 9, 10];
+const PLC_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const pending = (b) => ["approval", "pending"].includes(b.status);
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 

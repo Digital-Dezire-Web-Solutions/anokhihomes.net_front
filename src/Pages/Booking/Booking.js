@@ -40,13 +40,14 @@ import Loader from "../../components/Loader/Loader";
 import { saveWorkbook } from "../../components/Utils/saveFile";
 import NiList from "../../icons/ni-list";
 import NiCard from "../../icons/ni-card";
+import NiOpenEye from "../../icons/ni-openEye";
 
 const ITEMS_PER_PAGE = 15;
 const STATUS_OPTIONS = ["all", "confirmed", "pending", "approval", "rejected"];
 const TYPE_OPTIONS = [
   { value: "", label: "All Types" },
-  { value: "booking", label: "Booking" },
-  { value: "registry", label: "Registry" },
+  { value: "booking", label: "Booking (0-29)%" },
+  { value: "registry", label: "Registry (30-100)%" },
   { value: "canceled", label: "Canceled" },
 ];
 
@@ -106,6 +107,8 @@ const Booking = ({ mood, setAlert, landingPage }) => {
   const [colonyFilter, setColonyFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [viewMode, setViewMode] = useState("card"); // "card" | "table"
+  const [viewId, setViewId] = useState(null);
+  const viewItem = booking?.find((b) => b._id === viewId);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
@@ -657,6 +660,7 @@ const Booking = ({ mood, setAlert, landingPage }) => {
                 <th>Remaining</th>
                 <th>Type</th>
                 <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -697,12 +701,34 @@ const Booking = ({ mood, setAlert, landingPage }) => {
                         {item.status}
                       </span>
                     </td>
+                    <td>
+                      <div className="dots">
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewId(item._id);
+                          }}
+                        >
+                          <NiOpenEye />
+                        </span>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+      )}
+      {viewMode === "table" && viewItem && (
+        <BookingCard
+          key={viewItem._id}
+          item={viewItem}
+          modalOnly
+          onViewClose={() => setViewId(null)}
+          mood={mood}
+          setAlert={setAlert}
+        />
       )}
       {/* Pagination */}
       {totalPages > 1 && (

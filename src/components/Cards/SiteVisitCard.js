@@ -46,7 +46,7 @@ const SiteVisitCard = ({
     dispatch(getPaymentTerms());
     dispatch(getPlotsetting());
   }, []);
-  const PLC_OPTIONS = [5, 6, 7, 8, 9, 10];
+  const PLC_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const [activeRow, setActiveRow] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
