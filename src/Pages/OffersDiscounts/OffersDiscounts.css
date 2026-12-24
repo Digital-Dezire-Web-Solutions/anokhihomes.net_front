@@ -145,3 +145,25 @@
   gap: 5px;
   padding: 5px 0;
 }
+
+.achiever-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.achiever-filters select,
+.achiever-filters input,
+.achiever-filters button {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  /* border-radius: 8px; */
+}
+
+.achiever-filters label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}

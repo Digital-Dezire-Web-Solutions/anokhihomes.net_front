@@ -21,13 +21,19 @@ const TargetCard = ({
   myRewards,
   ClaimCash,
   ClaimGift,
+  slab,
 }) => {
   const [activeRow, setActiveRow] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
-  const progress = Math.min((agentSales / item.targetBusiness) * 100, 100);
+  const progress = slab
+    ? slab.percent
+    : Math.min((agentSales / item.targetBusiness) * 100, 100);
+
   const userReward = myRewards?.find((r) => r.reward?._id === item._id);
-  const canClaim = userReward?.status === "unclaimed";
+  // old rows for slabs not reached yet stay hidden
+  const canClaim =
+    userReward?.status === "unclaimed" && (slab ? slab.completed : true);
   const [saving, setsaving] = useState(false);
 
   return (
@@ -128,6 +134,11 @@ const TargetCard = ({
           </div>
 
           <p>{Math.floor(progress)}% Completed</p>
+          {slab && !slab.completed && (
+            <small>
+              ₹{formatCurrency(slab.current)} / ₹{formatCurrency(slab.required)}
+            </small>
+          )}
         </div>
       )}
       {canClaim && mood === "agent" && (

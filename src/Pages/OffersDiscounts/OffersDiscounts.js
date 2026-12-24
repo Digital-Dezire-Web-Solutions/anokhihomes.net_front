@@ -35,6 +35,7 @@ import {
   claimRewardCash,
   getOfferClaims,
   deliverOfferReward,
+  getRewardClaims,
 } from "../../Redux/Slices/AppSlices";
 import RoyaltyCard from "../../components/Cards/RoyaltyCard";
 import SearchSelect from "../../components/SearchItems/SearchSelect";
@@ -44,6 +45,8 @@ import NiDelete from "../../icons/ni-delete";
 import { LuPlus, LuX } from "react-icons/lu";
 import { formatCurrency } from "../../components/Utils/FormatCurrency";
 import formatDate from "../../components/DateFormate/DateFormate";
+import { buildRewardSlabs } from "../../components/Utils/rewardSlabs";
+import CustomSelect from "../../components/CustomSelect/CustomSelect";
 
 const ITEMS_PER_PAGE = 18;
 
@@ -75,8 +78,32 @@ const OffersDiscounts = ({ mood, setAlert }) => {
     allColonies,
     userDetail,
     myRewards,
-    offerClaims
+    offerClaims,
+    rewardClaims,
   } = useSelector((state) => state.app);
+  const matchedBusiness = Number(userDetail?.matchedBusiness || 0);
+
+  const slabs = useMemo(
+    () => buildRewardSlabs(rewards, matchedBusiness),
+    [rewards, matchedBusiness],
+  );
+  const slabMap = useMemo(
+    () => Object.fromEntries(slabs.map((s) => [s._id, s])),
+    [slabs],
+  );
+
+  const achievers = useMemo(() => {
+    return (rewardClaims || []).filter((c) => {
+      if (c.status === "claimed") return true;
+
+      const agentSlabs = buildRewardSlabs(
+        rewards,
+        Number(c.user?.matchedBusiness || 0),
+      );
+      return agentSlabs.find((s) => s._id === c.reward?._id)?.completed;
+    });
+  }, [rewardClaims, rewards]);
+
   useEffect(() => {
     dispatch(getAccountDetails());
   }, []);
@@ -96,6 +123,20 @@ const OffersDiscounts = ({ mood, setAlert }) => {
   const [formData, setFormData] = useState({
     milestones: [emptyMilestone()],
   });
+  const emptyFilters = { status: "", rewardId: "", option: "" };
+  const [filters, setFilters] = useState(emptyFilters);
+
+  const updateFilter = (key, value) =>
+    setFilters((prev) => {
+      const next = { ...prev, [key]: value };
+
+      // unclaimed rows have no option, so these two can't be combined
+      if (key === "status" && value === "unclaimed") next.option = "";
+      if (key === "option" && value && prev.status === "unclaimed") next.status = "";
+
+      return next;
+    });
+
   useEffect(() => {
     if (tab === "royalty") {
       dispatch(getRoyaltyUsers());
@@ -122,6 +163,10 @@ const OffersDiscounts = ({ mood, setAlert }) => {
     if (tab === "claimed") {
       dispatch(getOfferClaims());
     }
+    if (tab === "achievers") {
+      dispatch(getRewards());
+      dispatch(getRewardClaims());
+    }
   }, [tab]);
 
   useEffect(() => {
@@ -142,11 +187,11 @@ const OffersDiscounts = ({ mood, setAlert }) => {
   /* ---------- TAB DATA ---------- */
   useEffect(() => {
     setPage(1);
-  }, [tab, search]);
+  }, [tab, search, filters]);
 
   const tabData = useMemo(() => {
     if (tab === "offers") {
-      console.log(offersData, "offersData")
+      // console.log(offersData, "offersData")
       let offers = offersData || [];
 
       if (mood !== "admin" && mood !== "staff") {
@@ -181,6 +226,7 @@ const OffersDiscounts = ({ mood, setAlert }) => {
     if (tab === "claimed") {
       return offerClaims || [];
     }
+    if (tab === "achievers") return achievers;
     return [];
   }, [
     tab,
@@ -190,29 +236,48 @@ const OffersDiscounts = ({ mood, setAlert }) => {
     offersData,
     discountsData,
     cashbackData,
+    offerClaims,
+    achievers,
   ]);
 
   /* ---------- SEARCH ---------- */
 
   const filtered = useMemo(() => {
-    if (!search) return tabData;
+    let data = tabData;
+    const text = search.trim().toLowerCase();
 
-    return tabData.filter((item) => {
-      const text = search.toLowerCase();
-
-      return (
-        (item?.rewardName || "").toLowerCase().includes(text) ||
-        (item?.title || "").toLowerCase().includes(text) ||
-        (item?.user?.name || "").toLowerCase().includes(text) ||
-        (item?.colonyId?.name || "").toLowerCase().includes(text)
+    if (text) {
+      data = data.filter((item) =>
+        [
+          item?.rewardName,
+          item?.title,
+          item?.user?.name,
+          item?.user?.referralId,
+          item?.agent?.name, // Claimed Rewards tab
+          item?.colonyId?.name,
+          item?.reward?.rewardName,
+        ].some((v) => String(v || "").toLowerCase().includes(text)),
       );
-    });
-  }, [search, tabData]);
+    }
+
+    if (tab === "achievers") {
+      const { status, rewardId, option } = filters;
+
+      data = data.filter(
+        (c) =>
+          (!status || c.status === status) &&
+          (!rewardId || c.reward?._id === rewardId) &&
+          (!option || c.selectedOption === option),
+      );
+    }
+
+    return data;
+  }, [tab, search, tabData, filters]);
 
   /* ---------- PAGINATION ---------- */
 
   const totalPages = Math.ceil(filtered?.length / ITEMS_PER_PAGE);
-  console.log(filtered, "filtered")
+  // console.log(filtered, "filtered")
 
   const paginated = filtered?.slice(
     (page - 1) * ITEMS_PER_PAGE,
@@ -554,6 +619,26 @@ const OffersDiscounts = ({ mood, setAlert }) => {
     }
   };
 
+  const statusOptions = [
+    { value: "", label: "All Status" },
+    { value: "claimed", label: "Claimed" },
+    { value: "unclaimed", label: "Unclaimed" },
+  ];
+
+  const targetOptions = [
+    { value: "", label: "All Targets" },
+    ...(rewards || []).map((r) => ({
+      value: r._id,
+      label: `₹${formatCurrency(r.targetBusiness)} - ${r.rewardName}`,
+    })),
+  ];
+
+  const rewardTypeOptions = [
+    { value: "", label: "All Options" },
+    { value: "cash", label: "Cash" },
+    { value: "gift", label: "Gift" },
+  ];
+
   return (
     <div className="plot-container">
       {/* HEADER */}
@@ -637,6 +722,14 @@ const OffersDiscounts = ({ mood, setAlert }) => {
                 Claimed Rewards
               </button>
             )}
+            {(mood === "admin" || mood === "staff") && (
+              <button
+                className={tab === "achievers" ? "active" : ""}
+                onClick={() => setTab("achievers")}
+              >
+                Reward Achievers
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -645,20 +738,43 @@ const OffersDiscounts = ({ mood, setAlert }) => {
       {tab === "targets" && mood === "agent" && (
         <>
           <h4>Sales Target Ladder</h4>
-          <TargetLadder
-            targets={rewards}
-            agentSales={userDetail?.matchedBusiness || 0}
-          />
+          <TargetLadder slabs={slabs} agentSales={matchedBusiness} />
         </>
       )}
 
+      {tab === "achievers" && (
+        <div className="achiever-filters">
+          <CustomSelect
+            className="cs-filter"
+            value={filters.status}
+            onChange={(value) => updateFilter("status", value)}
+            placeholder="All Status"
+            options={statusOptions}
+          />
+
+          <CustomSelect
+            className="cs-filter"
+            value={filters.rewardId}
+            onChange={(value) => updateFilter("rewardId", value)}
+            placeholder="All Targets"
+            options={targetOptions}
+          />
+
+          <CustomSelect
+            className="cs-filter"
+            value={filters.option}
+            onChange={(value) => updateFilter("option", value)}
+            placeholder="All Options"
+            options={rewardTypeOptions}
+          />
+        </div>
+      )}
       <div className="user-card-box">
         {tab === "targets" &&
           paginated.map((item) => (
             <TargetCard
               key={item._id}
               item={item}
-              agentSales={userDetail?.matchedBusiness}
               setSelectedOffers={setSelectedOffers}
               setIsEditMode={setIsEditMode}
               setOpen={setOpen}
@@ -668,6 +784,8 @@ const OffersDiscounts = ({ mood, setAlert }) => {
               ClaimCash={handleClaimCash}
               ClaimGift={handleClaimGift}
               saving={saving}
+              agentSales={matchedBusiness}
+              slab={slabMap[item._id]}
             />
           ))}
 
@@ -769,6 +887,35 @@ const OffersDiscounts = ({ mood, setAlert }) => {
               {paginated.length === 0 &&
                 <p>No Data Found</p>
               }
+            </div>
+          </div>
+        )}
+        {tab === "achievers" && (
+          <div className="card claimreward-table">
+            <div className="table">
+              <div className="table-head">
+                <span>Associate</span>
+                <span>Reward</span>
+                <span>Target</span>
+                <span>Status</span>
+                <span>Option</span>
+                <span>Claimed On</span>
+              </div>
+              {paginated.map((c) => (
+                <div key={c._id} className="table-row">
+                  <span>{c.user?.name} ({c.user?.referralId})</span>
+                  <span>₹{formatCurrency(c.reward?.rewardCash)} / {c.reward?.rewardName}</span>
+                  <span>₹{formatCurrency(c.reward?.targetBusiness)}</span>
+                  <span>
+                    <span className={`status ${c.status === "claimed" ? "active" : "pending2"}`}>
+                      {c.status}
+                    </span>
+                  </span>
+                  <span>{c.selectedOption || "—"}</span>
+                  <span>{c.claimedAt ? formatDate(c.claimedAt) : "—"}</span>
+                </div>
+              ))}
+              {paginated.length === 0 && <p>No Data Found</p>}
             </div>
           </div>
         )}

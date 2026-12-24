@@ -39,16 +39,26 @@ const PosterView = ({ offersData }) => {
 
   const [activeIndex, setActiveIndex] = useState(null);
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
-  useEffect(() => {
-    const seen = sessionStorage.getItem("welcomePopup");
+  const welcomePoster = posterOffers[0]?.poster;
 
-    // console.log(seen, "seen2")
-    if (!seen) {
-      console.log(seen, "seen");
-      setShowWelcomePopup(true);
-      sessionStorage.setItem("welcomePopup", "true");
-    }
-  }, []);
+  useEffect(() => {
+    if (!welcomePoster) return; // wait for offers to load
+    if (sessionStorage.getItem("welcomePopup")) return;
+
+    setShowWelcomePopup(true);
+    sessionStorage.setItem("welcomePopup", "true");
+  }, [welcomePoster]);
+
+  // useEffect(() => {
+  //   const seen = sessionStorage.getItem("welcomePopup");
+
+  //   // console.log(seen, "seen2")
+  //   if (!seen) {
+  //     console.log(seen, "seen");
+  //     setShowWelcomePopup(true);
+  //     sessionStorage.setItem("welcomePopup", "true");
+  //   }
+  // }, []);
 
   const nextImage = () => {
     setActiveIndex((prev) => (prev + 1) % posterOffers.length);
@@ -84,6 +94,7 @@ const PosterView = ({ offersData }) => {
       </div>
 
       {showWelcomePopup &&
+        welcomePoster &&
         createPortal(
           <div
             className="welcome-popup-overlay"
@@ -97,7 +108,11 @@ const PosterView = ({ offersData }) => {
                 ✕
               </button>
 
-              <img src={posterOffers?.[0]?.poster} alt="Welcome" />
+              <img
+                src={welcomePoster}
+                alt="Welcome"
+                onError={() => alert(`Image failed: ${welcomePoster}`)} // debug only
+              />
             </div>
           </div>,
           document.body,

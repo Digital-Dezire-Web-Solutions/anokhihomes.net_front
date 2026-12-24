@@ -620,37 +620,37 @@ const UserForm = ({
     return () => clearTimeout(timer);
   }, [formData.email, currentRole]);
 
-  useEffect(() => {
-    const checkPhone = async () => {
-      const phone = formData.phone.trim();
+  // useEffect(() => {
+  //   const checkPhone = async () => {
+  //     const phone = formData.phone.trim();
 
-      if (phone.length !== 10) {
-        setPhoneStatus(null);
-        return;
-      }
-      if (!currentRole) {
-        setPhoneStatus(null);
-        return;
-      }
+  //     if (phone.length !== 10) {
+  //       setPhoneStatus(null);
+  //       return;
+  //     }
+  //     if (!currentRole) {
+  //       setPhoneStatus(null);
+  //       return;
+  //     }
 
-      try {
-        setCheckingPhone(true);
-        const res = await fetch(
-          `${Host}/api/auth/check-phone/${phone}?role=${currentRole}`,
-        );
-        const data = await res.json();
-        setPhoneStatus(data);
-      } catch (err) {
-        console.log(err);
-      } finally {
-        setCheckingPhone(false);
-      }
-    };
+  //     try {
+  //       setCheckingPhone(true);
+  //       const res = await fetch(
+  //         `${Host}/api/auth/check-phone/${phone}?role=${currentRole}`,
+  //       );
+  //       const data = await res.json();
+  //       setPhoneStatus(data);
+  //     } catch (err) {
+  //       console.log(err);
+  //     } finally {
+  //       setCheckingPhone(false);
+  //     }
+  //   };
 
-    const timer = setTimeout(checkPhone, 500);
+  //   const timer = setTimeout(checkPhone, 500);
 
-    return () => clearTimeout(timer);
-  }, [formData.phone, currentRole]);
+  //   return () => clearTimeout(timer);
+  // }, [formData.phone, currentRole]);
 
   // resend countdown
   useEffect(() => {
@@ -829,22 +829,22 @@ const UserForm = ({
                     phone: e.target.value.replace(/\D/g, ""),
                   })
                 }
-                style={{
-                  borderColor: phoneStatus
-                    ? phoneStatus?.exists
-                      ? "red"
-                      : "green"
-                    : "",
-                }}
+                // style={{
+                //   borderColor: phoneStatus
+                //     ? phoneStatus?.exists
+                //       ? "red"
+                //       : "green"
+                //     : "",
+                // }}
               />
 
-              {checkingPhone && (
+              {/* {checkingPhone && (
                 <p style={{ color: "#666", fontSize: "13px" }}>
                   Checking phone...
                 </p>
-              )}
+              )} */}
 
-              {phoneStatus && (
+              {/* {phoneStatus && (
                 <p
                   style={{
                     color: phoneStatus.exists ? "red" : "green",
@@ -853,7 +853,7 @@ const UserForm = ({
                 >
                   {phoneStatus.message}
                 </p>
-              )}
+              )} */}
             </div>
             <div className="password-field">
               <input

@@ -380,6 +380,24 @@ export const getRewards = createAsyncThunk("app/getRewards", async () => {
   return res.json();
 });
 
+export const getRewardClaims = createAsyncThunk(
+  "app/getRewardClaims",
+  async (_, { rejectWithValue }) => {
+    const res = await fetch(`${Host}/api/rewards/all-claims`, {
+      headers: {
+        "Content-Type": "application/json",
+        "auth-token": getToken(),
+      },
+    });
+    const data = await res.json();
+
+    // keeps an error object out of rewardClaims, which would break .filter()
+    if (!res.ok) return rejectWithValue(data);
+
+    return data;
+  },
+);
+
 export const updateReward = createAsyncThunk(
   "app/updateReward",
   async ({ id, data }) => {
@@ -972,6 +990,7 @@ const appSlice = createSlice({
     getLandingPage: [],
     agentByReferralId: [],
     myRewards: [],
+    rewardClaims: [],
     helpTickets: [],
     plotSetting: null,
     plotHold: [],
@@ -1084,6 +1103,9 @@ const appSlice = createSlice({
       })
       .addCase(getRewards.fulfilled, (state, action) => {
         state.rewards = action.payload;
+      })
+      .addCase(getRewardClaims.fulfilled, (state, action) => {
+        state.rewardClaims = action.payload;
       })
       .addCase(getOffers.fulfilled, (state, action) => {
         state.offersData = action.payload;
