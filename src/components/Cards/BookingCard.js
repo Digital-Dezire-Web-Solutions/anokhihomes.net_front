@@ -18,6 +18,8 @@ import NiStar from "../../icons/ni-star";
 import { uploadImage } from "../../Pages/LandingSetting/LandingApi";
 import PaymentAmountModal from "../Modals/Paymentamountmodal";
 import CustomSelect from "../CustomSelect/CustomSelect";
+import NiReceipt from "../../icons/ni-receipt";
+import { printPaymentReceipt } from "../Utils/printPaymentReceipt";
 const PLC_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const BookingCard = ({
@@ -527,6 +529,15 @@ const BookingCard = ({
   // console.log(paymentSummary, "paymentSummary");
   // console.log(bookingPaid, "bookingPaid")
   console.log(item, "item");
+  // the summary API returns only IDs, so attach the details from this booking
+  const printReceipt = (payment) =>
+    printPaymentReceipt({
+      ...payment,
+      customer: item.customer,
+      agent: item.agent,
+      booking: item,
+    });
+
   return (
     <>
       {/* ================= CARD ================= */}
@@ -1161,7 +1172,7 @@ const BookingCard = ({
                 </div>
               </div>
               <h4>Payment History</h4>
-              <div className="installment-box">
+              <div className="installment-box payment-history">
                 <div className="installment">
                   <span>
                     <strong>Type</strong>
@@ -1175,6 +1186,9 @@ const BookingCard = ({
                   <span>
                     <strong>Date</strong>
                   </span>
+                  <span>
+                    <strong>Receipt</strong>
+                  </span>
                 </div>
                 {paymentSummary?.payments?.map((i) => (
                   <div className="installment">
@@ -1186,6 +1200,20 @@ const BookingCard = ({
                     </span>
                     <span>₹{formatCurrency(i.amount)}</span>
                     <span>{formatDate(i.createdAt)}</span>
+                    <div className="dots">
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      title="Print receipt"
+                      style={{ cursor: "pointer" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        printReceipt(i);
+                      }}
+                    >
+                      <NiReceipt />
+                    </span>
+                    </div>
                   </div>
                 ))}
               </div>

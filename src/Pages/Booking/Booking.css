@@ -91,6 +91,41 @@
   color: #777;
 }
 
+.payment-history .installment {
+  display: grid;
+  grid-template-columns: 1.3fr 0.8fr 1.4fr 1.2fr 56px;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.payment-history .installment span {
+  white-space: nowrap;
+}
+
+/* Amount: right aligned so the digits line up */
+.payment-history .installment span:nth-child(3) {
+  text-align: right;
+}
+
+/* Date and Receipt: centered */
+.payment-history .installment span:nth-child(4),
+.payment-history .installment span:nth-child(5) {
+  text-align: center;
+}
+
+.payment-history .installment :nth-child(5) {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .payment-history .installment {
+    font-size: 12px;
+    column-gap: 4px;
+    grid-template-columns: 1.3fr 0.7fr 1.5fr 1.3fr 32px;
+  }
+}
+
 @media (max-width: 600px) {
   .view-box {
     width: 80vw;

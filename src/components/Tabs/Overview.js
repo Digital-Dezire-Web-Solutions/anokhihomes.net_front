@@ -64,6 +64,7 @@ const Overview = ({ userData, mood, setAlert }) => {
   });
   const [showAdminPw, setShowAdminPw] = useState(false);
   const [showAdminPwc, setShowAdminPwc] = useState(false);
+  const [editAddress, setEditAddress] = useState(false);
 
   const ALL_PERMISSIONS = [
     // Lead
@@ -189,19 +190,11 @@ const Overview = ({ userData, mood, setAlert }) => {
 
   // Admin can always edit.
   // Agent can edit only while details are incomplete.
-  const canEditBank =
-    mood === "admin" ||
-    (mood === "agent" &&
-      isOwnProfile &&
-      localUser.role === "agent" &&
-      !isBankDetailsComplete);
-
-  const canEditNominee =
-    mood === "admin" ||
-    (mood === "agent" &&
-      isOwnProfile &&
-      localUser.role === "agent" &&
-      !isNomineeDetailsComplete);
+  const isAgentSelf =
+    mood === "agent" && isOwnProfile && localUser.role === "agent";
+  const canEditDetails = mood === "admin" || isAgentSelf;
+  const canEditBank = canEditDetails;
+  const canEditNominee = canEditDetails;
 
   const handleApprove = async () => {
     setSaving(true);
@@ -633,7 +626,7 @@ const Overview = ({ userData, mood, setAlert }) => {
             <div>
               <label>
                 Phone
-                {mood === "admin" && localUser.role === "agent" && (
+                {canEditDetails && localUser.role === "agent" && (
                   <span
                     style={{ marginLeft: 8, cursor: "pointer" }}
                     onClick={() => setEditPhone(!editPhone)}
@@ -942,25 +935,33 @@ const Overview = ({ userData, mood, setAlert }) => {
             </div>
 
             <div>
-              <label>Address</label>
-              {editKyc ? (
-                <div className="plot-modal">
-                  <div className="field">
-                    <input
-                      value={editData.address}
-                      onChange={(e) =>
-                        setEditData({
-                          ...editData,
-                          address: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-              ) : (
-                <p>{localUser.address}</p>
-              )}
-            </div>
+  <label>
+    Address
+    {canEditDetails && (
+      <span
+        style={{ marginLeft: 8, cursor: "pointer" }}
+        onClick={() => setEditAddress(!editAddress)}
+      >
+        {editAddress ? <X /> : <NiEdit />}
+      </span>
+    )}
+  </label>
+  {editAddress ? (
+    <div className="plot-modal">
+      <div className="field">
+        <textarea
+          rows={5}
+          value={editData.address}
+          onChange={(e) =>
+            setEditData({ ...editData, address: e.target.value })
+          }
+        />
+      </div>
+    </div>
+  ) : (
+    <p>{localUser.address}</p>
+  )}
+</div>
             <div>
               <label>Pan Photo</label>
               {editKyc ? (
